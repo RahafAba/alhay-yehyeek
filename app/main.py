@@ -17,6 +17,8 @@ from .transcribe import FixedTranscriber, WhisperTranscriber
 ROOT = Path(__file__).resolve().parent.parent
 
 PHOTO_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+AUDIO_TYPES = {".webm": "audio/webm", ".ogg": "audio/ogg", ".opus": "audio/ogg", ".m4a": "audio/mp4",
+               ".mp4": "audio/mp4", ".mp3": "audio/mpeg", ".wav": "audio/wav"}
 
 # Errors go back in both languages; the screen shows the one the citizen picked.
 ERRORS = {
@@ -210,7 +212,9 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
         report = db.get(report_id)
         if not report or not report["audio_path"]:
             raise error(404, "no_audio")
-        return FileResponse(report["audio_path"])
+        # Windows often has no type registered for .webm, and browsers will not play audio sent as text/plain
+        path = Path(report["audio_path"])
+        return FileResponse(path, media_type=AUDIO_TYPES.get(path.suffix.lower(), "audio/webm"))
 
     @app.get("/api/reports/{report_id}/photo")
     def photo_file(report_id: int):
