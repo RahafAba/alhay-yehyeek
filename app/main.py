@@ -29,6 +29,10 @@ ERRORS = {
     "already_sent": ("هذا البلاغ انرسل من قبل", "This report was already sent"),
     "bad_category": ("النوع هذا مو موجود عندنا", "We don't have this type"),
     "no_audio": ("ما فيه تسجيل لهذا البلاغ", "This report has no recording"),
+    "bad_audio": (
+        "التسجيل وصل ناقص أو فاضي. جرّب تسجّل مرة ثانية، وتكلّم بعد ما يتغير لون الزر",
+        "The recording arrived empty or cut off. Try again, and start speaking once the button changes colour",
+    ),
     "no_photo": ("ما فيه صورة لهذا البلاغ", "This report has no photo"),
     "bad_photo": ("الملف هذا مو صورة", "This file is not a photo"),
 }
@@ -86,7 +90,7 @@ def _public(report: dict) -> dict:
 
 
 def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -> FastAPI:
-    app = FastAPI(title="Alhay Yehayeek")
+    app = FastAPI(title="Alhay Yehyeek")
     db = DB(db_path or ROOT / "var" / "alhay.db")
     audio_dir = (db_path.parent if db_path else ROOT / "var") / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
@@ -138,10 +142,18 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
         if audio is not None:
             suffix = Path(audio.filename or "note.webm").suffix or ".webm"
             audio_path = audio_dir / f"{uuid.uuid4().hex}{suffix}"
-            audio_path.write_bytes(await audio.read())
+            audio_bytes = await audio.read()
+            print(f"Voice note received: {len(audio_bytes)} bytes", flush=True)
+            if len(audio_bytes) < 1000:
+                raise error(422, "bad_audio")
+            audio_path.write_bytes(audio_bytes)
             # Arabic screen: force Arabic, which helps with dialect. English screen: let Whisper detect.
             # Runs in a worker thread so a slow transcription (or the first model download) does not freeze the server
-            transcript = await run_in_threadpool(transcriber.transcribe, audio_path, "ar" if lang == "ar" else None)
+            try:
+                transcript = await run_in_threadpool(transcriber.transcribe, audio_path, "ar" if lang == "ar" else None)
+            except Exception as exc:  # a file the decoder cannot read (cut off, wrong format)
+                print(f"Could not read voice note {audio_path.name}: {exc}", flush=True)
+                raise error(422, "bad_audio")
             input_type = "voice"
         elif text and text.strip():
             transcript = text.strip()

@@ -329,6 +329,7 @@ const T = {
     withPhoto: "معك صورة",
     removePhoto: "شيل الصورة",
     badPhoto: "ما قدرنا نقرا الصورة. جرّب تصوّر مرة ثانية.",
+    emptyRecording: "التسجيل طلع فاضي. اضغط تكلّم، وتكلّم بعد ما يصير الزر أسود، واضغط خلصت لما تنتهي.",
     textTitle: "اكتب المشكلة",
     textLead: "اكتبها مثل ما تقولها، ما يحتاج تختار نوعها.",
     textLabel: "وصف المشكلة",
@@ -370,7 +371,7 @@ const T = {
     digits: "ar-SA",
   },
   en: {
-    pageTitle: "Alhay Yehayeek | Report to your municipality by voice",
+    pageTitle: "Alhay Yehyeek | Report to your municipality by voice",
     switchTo: "العربية",
     staffLink: "Municipality screen",
     startTitle: "What happened?",
@@ -399,6 +400,7 @@ const T = {
     withPhoto: "Photo attached",
     removePhoto: "Remove",
     badPhoto: "We couldn't read that photo. Try taking it again.",
+    emptyRecording: "The recording came out empty. Press Speak, start talking once the button turns dark, and press Done when you finish.",
     textTitle: "Describe the problem",
     textLead: "Write it the way you'd say it. No need to pick a type.",
     textLabel: "Problem description",
@@ -599,11 +601,12 @@ $("mic").onclick = async () => {
     $("mic-label").textContent = t("micIdle");
     $("timer").textContent = "";
     const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    if (blob.size < 1000) return fail(t("emptyRecording"));
     const fd = new FormData();
     fd.append("audio", blob, "note.webm");
     sendDraft(fd);
   };
-  recorder.start();
+  recorder.start(250);   // hand over audio every 250 ms so a stop never loses the recording
   startMeter(stream);
   $("mic").classList.add("recording");
   $("mic-label").textContent = t("micRecording");
