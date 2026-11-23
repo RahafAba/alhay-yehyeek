@@ -1,0 +1,364 @@
+[
+  {
+    "id": "road_damage",
+    "name": "حفر وتشققات الطرق",
+    "name_en": "Potholes and road cracks",
+    "description": "حفرة أو هبوط أو تشقق في الإسفلت، أو مطب مكسور",
+    "owner": "municipality",
+    "keywords": [
+      "حفره",
+      "حفر",
+      "نقره",
+      "هبوط",
+      "تشقق",
+      "مشقق",
+      "زفلت",
+      "اسفلت",
+      "الخط خربان",
+      "مطب"
+    ],
+    "keywords_en": [
+      "pothole",
+      "hole in the road",
+      "crack",
+      "asphalt",
+      "road damage",
+      "speed bump"
+    ]
+  },
+  {
+    "id": "street_lighting",
+    "name": "إنارة الشوارع",
+    "name_en": "Street lighting",
+    "description": "عمود إنارة طافي أو مكسور أو شارع مظلم",
+    "owner": "municipality",
+    "keywords": [
+      "اناره",
+      "عمود",
+      "لمبه",
+      "لمبات",
+      "طافي",
+      "طافيه",
+      "ظلمه",
+      "مظلم",
+      "مطفي",
+      "الليت",
+      "ليته",
+      "الكشاف"
+    ],
+    "keywords_en": [
+      "street light",
+      "streetlight",
+      "lamp",
+      "light is off",
+      "lights are off",
+      "dark street",
+      "light pole"
+    ]
+  },
+  {
+    "id": "waste",
+    "name": "النظافة والنفايات",
+    "name_en": "Cleanliness and waste",
+    "description": "حاوية ممتلئة، نفايات في الشارع، تأخر الكنس",
+    "owner": "municipality",
+    "keywords": [
+      "زباله",
+      "زبايل",
+      "قمامه",
+      "نفايات",
+      "حاويه",
+      "الحاويه",
+      "وساخه",
+      "وصخ",
+      "كناسه",
+      "ريحه زباله",
+      "الزبال",
+      "قماما"
+    ],
+    "keywords_en": [
+      "garbage",
+      "trash",
+      "rubbish",
+      "waste",
+      "bin",
+      "dumpster",
+      "smell"
+    ]
+  },
+  {
+    "id": "rainwater",
+    "name": "تجمع مياه الأمطار",
+    "name_en": "Rainwater pooling",
+    "description": "مياه أمطار متجمعة في شارع أو نفق أو حي",
+    "owner": "municipality",
+    "keywords": [
+      "مطر",
+      "امطار",
+      "سيل",
+      "تجمع",
+      "متجمعه",
+      "بحيره",
+      "غرق",
+      "غرقان",
+      "مستنقع",
+      "مويه",
+      "مويا",
+      "مطره"
+    ],
+    "keywords_en": [
+      "rain",
+      "flood",
+      "flooded",
+      "pooling",
+      "puddle",
+      "standing water"
+    ]
+  },
+  {
+    "id": "sidewalks",
+    "name": "الأرصفة والممرات",
+    "name_en": "Sidewalks and walkways",
+    "description": "رصيف مكسور أو بلاط مخلوع أو ممر مشاة متضرر",
+    "owner": "municipality",
+    "keywords": [
+      "رصيف",
+      "الرصيف",
+      "بلاط",
+      "بلاطه",
+      "بردوره",
+      "ممر مشاه"
+    ],
+    "keywords_en": [
+      "sidewalk",
+      "pavement",
+      "curb",
+      "tiles",
+      "walkway"
+    ]
+  },
+  {
+    "id": "visual_distortion",
+    "name": "التشوه البصري",
+    "name_en": "Visual pollution",
+    "description": "كتابات على الجدران، لوحات مكسورة، واجهات مهملة",
+    "owner": "municipality",
+    "keywords": [
+      "كتابات",
+      "خربشه",
+      "جدار",
+      "لوحه",
+      "لوحات",
+      "واجهه",
+      "تشوه",
+      "شين المنظر"
+    ],
+    "keywords_en": [
+      "graffiti",
+      "broken sign",
+      "signboard",
+      "facade",
+      "ugly wall"
+    ]
+  },
+  {
+    "id": "construction_debris",
+    "name": "مخلفات البناء والردم",
+    "name_en": "Construction debris",
+    "description": "ردم أو رمل أو طوب مرمي في أرض فضاء أو شارع",
+    "owner": "municipality",
+    "keywords": [
+      "ردم",
+      "مخلفات بناء",
+      "رمل",
+      "طوب",
+      "بلك",
+      "خرسانه",
+      "انقاض",
+      "كسارات"
+    ],
+    "keywords_en": [
+      "debris",
+      "rubble",
+      "construction waste",
+      "bricks",
+      "dumped sand"
+    ]
+  },
+  {
+    "id": "stray_animals",
+    "name": "الحيوانات الضالة",
+    "name_en": "Stray animals",
+    "description": "كلاب أو قطط ضالة، أو حيوان نافق",
+    "owner": "municipality",
+    "keywords": [
+      "كلاب",
+      "كلب",
+      "قطاوه",
+      "قطط",
+      "بسس",
+      "نافق",
+      "ميت",
+      "ضاله"
+    ],
+    "keywords_en": [
+      "stray",
+      "dog",
+      "dogs",
+      "cats",
+      "dead animal"
+    ]
+  },
+  {
+    "id": "parks",
+    "name": "الحدائق والممشى",
+    "name_en": "Parks and walking tracks",
+    "description": "ألعاب مكسورة، ري متوقف، إنارة أو نظافة داخل حديقة أو ممشى",
+    "owner": "municipality",
+    "keywords": [
+      "حديقه",
+      "الحديقه",
+      "ممشى",
+      "الممشى",
+      "العاب",
+      "مراجيح",
+      "زرع",
+      "نخل",
+      "عشب"
+    ],
+    "keywords_en": [
+      "park",
+      "playground",
+      "walking track",
+      "swings",
+      "grass",
+      "trees"
+    ]
+  },
+  {
+    "id": "abandoned_vehicles",
+    "name": "السيارات المهملة",
+    "name_en": "Abandoned vehicles",
+    "description": "سيارة متروكة من مدة طويلة في الشارع أو الموقف",
+    "owner": "municipality",
+    "keywords": [
+      "سياره مهمله",
+      "مهمله",
+      "متروكه",
+      "واقفه من زمان",
+      "خربانه",
+      "مصدومه",
+      "تشليح",
+      "سكراب"
+    ],
+    "keywords_en": [
+      "abandoned car",
+      "abandoned vehicle",
+      "abandoned",
+      "wrecked car",
+      "left for months"
+    ]
+  },
+  {
+    "id": "shop_violations",
+    "name": "مخالفات المحلات",
+    "name_en": "Shop violations",
+    "description": "مطعم أو بقالة أو محل مخالف للاشتراطات الصحية أو التجارية",
+    "owner": "municipality",
+    "keywords": [
+      "مطعم",
+      "بقاله",
+      "محل",
+      "منتهي",
+      "منتهيه",
+      "صلاحيه",
+      "صراصير",
+      "عامل بدون",
+      "بوفيه"
+    ],
+    "keywords_en": [
+      "restaurant",
+      "grocery",
+      "shop",
+      "expired",
+      "cockroach",
+      "hygiene"
+    ]
+  },
+  {
+    "id": "heritage_buildings",
+    "name": "المباني التراثية والطينية",
+    "name_en": "Heritage and mud buildings",
+    "description": "بيت طين أو مبنى تراثي متضرر أو مهدد بالسقوط",
+    "owner": "municipality",
+    "keywords": [
+      "طين",
+      "بيت طين",
+      "تراثي",
+      "تراثيه",
+      "البلده القديمه",
+      "الديره القديمه",
+      "طاح",
+      "يطيح",
+      "بيوت قديمه"
+    ],
+    "keywords_en": [
+      "mud house",
+      "mud building",
+      "heritage",
+      "old building",
+      "old town",
+      "collapsing"
+    ]
+  },
+  {
+    "id": "water_leak",
+    "name": "تسرب مياه الشبكة",
+    "name_en": "Water network leaks",
+    "description": "تسرب من شبكة المياه أو طفح صرف صحي",
+    "owner": "external",
+    "external_owner": "شركة المياه الوطنية",
+    "external_owner_en": "National Water Company",
+    "keywords": [
+      "تسريب",
+      "تسرب",
+      "ماسوره",
+      "مكسوره",
+      "صرف",
+      "مجاري",
+      "طفح",
+      "بيارات",
+      "ويت",
+      "ماصوره",
+      "الماصوره",
+      "مواصير",
+      "خرخر",
+      "تخرخر",
+      "يخرخر",
+      "تخر",
+      "يخر",
+      "تنقط",
+      "مويه",
+      "مويا",
+      "الموي"
+    ],
+    "keywords_en": [
+      "leak",
+      "leaking",
+      "pipe",
+      "burst",
+      "sewage",
+      "sewer",
+      "overflow"
+    ]
+  },
+  {
+    "id": "other",
+    "name": "بلاغ آخر",
+    "name_en": "Other report",
+    "description": "مشكلة بلدية لا تدخل في التصنيفات السابقة",
+    "owner": "municipality",
+    "keywords": [],
+    "keywords_en": []
+  }
+]

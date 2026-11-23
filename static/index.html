@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحي يحييك | بلّغ بلديتك بصوتك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  main { flex: 1 0 auto; width: 100%; }
+
+  .top {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem 1rem;
+    width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem 0;
+  }
+  /* الاسم على لوحة شارع */
+  .wordmark { display: inline-block; padding: 0.3rem 1rem 0.4rem; font-weight: 700; font-size: var(--step-0); white-space: nowrap; }
+  .top-links { display: flex; gap: 1rem; align-items: center; white-space: nowrap; }
+  .top a { font-family: var(--sign); font-size: var(--step--1); color: var(--ink); }
+  .lang-switch { background: var(--sign-white); border: 2px solid var(--asphalt); border-radius: 8px; padding: 0.1rem 0.8rem; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+
+  .wall { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1.2rem 1.25rem 2rem; }
+  .wall h1 { font-size: var(--step-3); font-weight: 700; color: var(--ink); }
+  .lead { margin: 0.5rem 0 0; max-width: 28rem; color: var(--muted); }
+
+  .stage { margin-top: 2rem; }
+  [hidden] { display: none !important; }
+
+  /* خياران بنفس الوزن: تكلّم أو صوّر، كل واحد لوحة طريق */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem;
+    aspect-ratio: 1 / 1; border: 0; border-radius: 14px; cursor: pointer;
+    font-family: var(--sign); font-weight: 700; font-size: var(--step-1); line-height: 1.2;
+  }
+  .tile svg { width: 3rem; height: 3rem; }
+  .tile-speak { background: var(--green); color: var(--sign-white); box-shadow: inset 0 0 0 5px var(--green), inset 0 0 0 8px var(--sign-white); }
+  .tile-photo { background: var(--sign-white); color: var(--green); box-shadow: inset 0 0 0 4px var(--green); }
+  .tile-speak.recording {
+    background: var(--asphalt);
+    box-shadow: inset 0 0 0 5px var(--asphalt), inset 0 0 0 8px var(--marking);
+    animation: listen 1.4s ease-in-out infinite;
+  }
+  @keyframes listen {
+    0%, 100% { outline: 0 solid rgba(242, 194, 48, 0.5); }
+    50% { outline: 10px solid rgba(242, 194, 48, 0.35); }
+  }
+
+  /* مكانك: لوحة شارع في أعلى الصفحة */
+  .where { margin-bottom: 1.6rem; }
+  .where-plate {
+    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center;
+    width: 100%; padding: 0.8rem 1.2rem 0.9rem; border: 0; text-align: start; cursor: pointer;
+  }
+  .where-label { grid-column: 1; font-size: var(--step--1); font-weight: 500; opacity: 0.85; }
+  .where-name { grid-column: 1; font-size: var(--step-1); font-weight: 700; }
+  .where-change { grid-column: 2; grid-row: 1 / span 2; font-size: var(--step--1); text-decoration: underline; }
+  .where-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+  .where-list button { width: 100%; padding: 0.55rem 0.7rem; text-align: start; background: var(--sign-white); border: 2px solid var(--concrete-deep); border-radius: 8px; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .where-list button[aria-pressed="true"] { border-color: var(--green); color: var(--green); font-weight: 700; }
+
+  .timer { text-align: center; font-family: var(--sign); margin-top: 1rem; min-height: 1.8em; }
+
+  .viewfinder { margin-top: 1rem; border-radius: 14px; overflow: hidden; background: var(--asphalt); }
+  .viewfinder video { width: 100%; max-height: 60vh; object-fit: contain; display: block; }
+  .shutter {
+    display: block; width: 4.6rem; height: 4.6rem; margin: 1.2rem auto 0; border-radius: 50%; cursor: pointer;
+    background: var(--sign-white); border: 0; box-shadow: inset 0 0 0 5px var(--green), 0 0 0 4px var(--sign-white), 0 0 0 7px var(--green);
+  }
+  .shutter:active { background: var(--concrete-deep); }
+  .camera-actions { justify-content: center; }
+  .photo-preview { display: block; width: 100%; max-height: 22rem; object-fit: cover; border-radius: 10px; margin-top: 1.2rem; box-shadow: inset 0 0 0 3px var(--green); }
+  .photo-chip { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem auto 0; padding: 0.5rem; background: var(--sign-white); border-radius: 10px; max-width: 22rem; font-family: var(--sign); font-size: var(--step--1); }
+  .photo-chip img { width: 3.2rem; height: 3.2rem; object-fit: cover; border-radius: 6px; }
+  .photo-chip button { margin-inline-start: auto; background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; }
+  .review-photo { display: block; width: 7rem; height: 7rem; object-fit: cover; border-radius: 8px; margin-top: 1rem; }
+  .alt { display: block; margin: 1.4rem auto 0; background: none; border: 0; text-decoration: underline; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+
+  textarea {
+    width: 100%; min-height: 8rem; padding: 0.8rem; border: 2px solid var(--asphalt);
+    background: var(--sign-white); border-radius: 8px; resize: vertical;
+  }
+
+
+  /* المراجعة: لوحة اتجاه، النوع فوق ووجهة البلاغ بسهم */
+  .sheet { padding: 1.3rem 1.4rem 1.4rem; }
+  .sheet .kind { font-weight: 700; font-size: var(--step-2); line-height: 1.3; }
+  .sheet .to { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0; padding-top: 0.8rem; border-top: 2px solid rgba(255,255,255,0.55); font-size: var(--step-0); }
+  .sheet .to .arrow { font-size: 1.6rem; line-height: 1; }
+  html[dir="ltr"] .sheet .to .arrow { transform: scaleX(-1); }
+  #r-summary { margin: 0.4rem 0 0; font-family: var(--text); opacity: 0.92; }
+  .external { margin: 1rem 0 0; padding: 0.7rem 0.9rem; background: var(--marking); color: var(--ink); border-radius: 8px; font-size: var(--step--1); }
+  .heard { margin: 1rem 0 0; color: var(--muted); font-size: var(--step--1); }
+  .heard summary { cursor: pointer; font-family: var(--sign); width: fit-content; }
+  .heard p { margin: 0.4rem 0 0; }
+  .actions { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.4rem; }
+
+  .choices { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+  .choices button {
+    width: 100%; height: 100%; text-align: start; padding: 0.6rem 0.8rem;
+    background: var(--sign-white); border: 2px solid var(--concrete-deep); border-radius: 8px; cursor: pointer; line-height: 1.4;
+    font-family: var(--sign); font-size: var(--step--1);
+  }
+  .choices button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--sign-white); }
+
+  /* رقم البلاغ: لوحة بيضاء بإطار أخضر مثل لوحة رقم المبنى */
+  .number-plate {
+    margin-top: 1.6rem; padding: 0.9rem 1.2rem 1rem; background: var(--sign-white); border-radius: 10px;
+    box-shadow: inset 0 0 0 4px var(--green);
+  }
+  .number-plate .label { font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
+  .tracking { font-family: var(--sign); font-weight: 700; font-size: var(--step-3); letter-spacing: 0.04em; direction: ltr; text-align: end; color: var(--green); }
+
+  /* متابعة البلاغ: طريق بخط متقطع، وكل مرحلة محطة */
+  .road { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
+  .road::before {
+    content: ""; position: absolute; inset-inline: 0; top: 0.55rem; height: 1.1rem; border-radius: 4px;
+    background:
+      repeating-linear-gradient(90deg, var(--marking) 0 18px, transparent 18px 32px) center / 100% 3px no-repeat,
+      var(--asphalt);
+  }
+  .road li { position: relative; padding-top: 2.4rem; text-align: center; font-size: var(--step--1); color: var(--muted); line-height: 1.4; }
+  .road li::before {
+    content: ""; position: absolute; top: 0.3rem; left: 50%; transform: translateX(-50%);
+    width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sign-white); border: 3px solid var(--asphalt);
+  }
+  .road li.now { color: var(--ink); font-weight: 600; }
+  .road li.now::before { background: var(--green); border-color: var(--sign-white); box-shadow: 0 0 0 3px var(--green); }
+  .road li.done::before { background: var(--green); border-color: var(--green); }
+
+  /* مستوى الصوت أثناء التسجيل: خطوط طريق تطول وتقصر */
+  .lanes { display: flex; justify-content: center; align-items: center; gap: 7px; height: 3rem; margin-top: 1.2rem; }
+  .lanes span { width: 7px; height: 100%; border-radius: 2px; background: var(--marking); transform: scaleY(0.15); transform-origin: center; transition: transform 80ms linear; }
+
+  /* الحركة الوحيدة: لوحة الاتجاه تنزل والسهم يمشي باتجاه البلدية */
+  .sheet.arrive { animation: sign-in 520ms cubic-bezier(.2,.9,.3,1.2) both; }
+  .sheet.arrive .arrow { animation: arrow-go 700ms 380ms ease-out both; }
+  @keyframes sign-in { from { transform: translateY(-28px) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes arrow-go { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  html[dir="ltr"] .sheet.arrive .arrow { animation-name: arrow-go-ltr; }
+  @keyframes arrow-go-ltr { from { transform: scaleX(-1) translateX(14px); opacity: 0; } to { transform: scaleX(-1); opacity: 1; } }
+
+  .error { background: var(--sign-white); border-inline-start: 6px solid var(--marking); padding: 1rem; border-radius: 8px; }
+  .spinner { text-align: center; font-family: var(--sign); padding: 3rem 0; }
+
+  footer { margin-top: 1rem; flex-shrink: 0; }
+
+  @media (max-width: 30rem) {
+    html { font-size: 16px; }
+    .wall h1 { font-size: var(--step-2); }
+  }
+
+  /* English */
+  html[lang="en"] { --sign: "Noto Sans", "Segoe UI", Arial, sans-serif; --text: "Noto Sans", "Segoe UI", Arial, sans-serif; }
+  html[lang="en"] .wordmark { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
+  html[lang="en"] .lang-switch { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
+  html[lang="en"] .wall h1 { font-weight: 800; letter-spacing: -0.01em; }
+  html[lang="en"] body { line-height: 1.6; }
+  html[lang="en"] .tracking { text-align: start; }
+</style>
+<body>
+<div class="curb" role="presentation"></div>
+<header class="top">
+  <span class="wordmark plate" lang="ar">الحي يحييك</span>
+  <button class="lang-switch" id="lang-switch" lang="en">English</button>
+</header>
+
+<main class="wall">
+  <div class="where" id="where-wrap">
+    <button class="where-plate plate" id="where" aria-expanded="false" aria-controls="where-list">
+      <span class="where-label" id="where-label"></span>
+      <span class="where-name" id="where-name"></span>
+      <span class="where-change" data-t="changePlace"></span>
+    </button>
+    <ul class="where-list" id="where-list" hidden></ul>
+  </div>
+
+  <section id="s-start">
+    <h1 data-t="startTitle"></h1>
+    <p class="lead" data-t="startLead"></p>
+    <div class="stage">
+      <div class="tiles">
+        <button class="tile tile-speak" id="mic" aria-describedby="timer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+          <span id="mic-label" data-t="micIdle"></span>
+        </button>
+        <button class="tile tile-photo" id="camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span data-t="takePhoto"></span>
+        </button>
+      </div>
+      <div class="lanes" id="lanes" aria-hidden="true" hidden></div>
+      <div class="timer" id="timer" aria-live="polite"></div>
+      <div class="photo-chip" id="photo-chip" hidden>
+        <img id="photo-chip-img" alt="">
+        <span data-t="withPhoto"></span>
+        <button id="photo-remove" data-t="removePhoto"></button>
+      </div>
+      <input type="file" id="photo-input" accept="image/*" hidden>
+      <button class="alt" id="to-text" data-t="toText"></button>
+    </div>
+  </section>
+
+  <section id="s-text" hidden>
+    <h1 data-t="textTitle"></h1>
+    <p class="lead" data-t="textLead"></p>
+    <div class="stage">
+      <label for="text" class="visually-hidden" data-t="textLabel"></label>
+      <textarea id="text"></textarea>
+      <div class="actions">
+        <button class="btn primary" id="send-text" data-t="continue"></button>
+        <button class="btn" id="back-voice" data-t="toVoice"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s-camera" hidden>
+    <h1 data-t="cameraTitle"></h1>
+    <div class="viewfinder">
+      <video id="video" autoplay playsinline muted></video>
+    </div>
+    <button class="shutter" id="shutter" data-label="shutterLabel"></button>
+    <div class="actions camera-actions">
+      <button class="btn" id="from-gallery" data-t="fromGallery"></button>
+      <button class="btn" id="camera-back" data-t="back"></button>
+    </div>
+  </section>
+
+  <section id="s-photo" hidden>
+    <h1 data-t="photoTitle"></h1>
+    <p class="lead" data-t="photoLead"></p>
+    <img class="photo-preview" id="photo-preview" alt="">
+    <div class="actions">
+      <button class="btn primary" id="send-photo" data-t="sendPhoto"></button>
+      <button class="btn" id="add-voice" data-t="addVoice"></button>
+      <button class="btn" id="retake" data-t="retake"></button>
+    </div>
+  </section>
+
+  <section id="s-wait" hidden>
+    <p class="spinner" aria-live="polite" data-t="waiting"></p>
+  </section>
+
+  <section id="s-review" hidden>
+    <h1 data-t="reviewTitle"></h1>
+    <div class="stage sheet plate">
+      <div class="kind" id="r-kind"></div>
+      <p id="r-summary"></p>
+      <p class="to"><span id="r-to"></span><span class="arrow" aria-hidden="true">&#x2190;</span></p>
+    </div>
+    <img class="review-photo" id="r-photo" alt="" hidden>
+    <p class="external" id="r-external" hidden></p>
+    <details class="heard" id="r-heard">
+      <summary data-t="heardToggle"></summary>
+      <p id="r-said"></p>
+    </details>
+    <div class="actions">
+      <button class="btn primary" id="confirm" data-t="confirm"></button>
+      <button class="btn" id="change" data-t="change"></button>
+    </div>
+  </section>
+
+  <section id="s-pick" hidden>
+    <h1 data-t="pickTitle"></h1>
+    <p class="lead" id="pick-lead" hidden></p>
+    <ul class="choices" id="choices"></ul>
+    <div class="actions">
+      <button class="btn primary" id="confirm-pick" disabled data-t="send"></button>
+      <button class="btn" id="back-review" data-t="back"></button>
+    </div>
+  </section>
+
+  <section id="s-done" hidden>
+    <h1 data-t="doneTitle"></h1>
+    <p class="lead" id="d-to"></p>
+    <div class="number-plate">
+      <div class="label" data-t="trackingLabel"></div>
+      <div class="tracking" id="d-no"></div>
+    </div>
+    <ol class="road" data-label="roadLabel">
+      <li class="now" data-t="step1"></li>
+      <li data-t="step2"></li>
+      <li data-t="step3"></li>
+    </ol>
+    <div class="actions"><button class="btn" id="again" data-t="again"></button></div>
+  </section>
+
+  <section id="s-error" hidden>
+    <h1 data-t="errorTitle"></h1>
+    <div class="stage error" id="e-msg" role="alert"></div>
+    <div class="actions"><button class="btn primary" id="retry" data-t="retry"></button></div>
+  </section>
+
+</main>
+<footer><div class="curb" role="presentation"></div></footer>
+
+<script>
+const T = {
+  ar: {
+    pageTitle: "الحي يحييك | بلّغ بلديتك بصوتك",
+    switchTo: "English",
+    staffLink: "شاشة البلدية",
+    startTitle: "وش صار؟",
+    startLead: "قلها بلهجتك أو صوّرها، ونوصّلها للبلدية.",
+    changePlace: "غيّر",
+    whereLocating: "مكانك",
+    whereLocatingName: "نحدد مكانك…",
+    whereNear: "قريب منك",
+    whereFar: "ما لقينا بلدية قريبة منك",
+    whereFailed: "ما وصلنا لمكانك",
+    whereFailedName: "اختر بلديتك",
+    whereChosen: "اخترت",
+    micIdle: "تكلّم",
+    micRecording: "خلصت",
+    listening: "نسمعك…",
+    toText: "ابي اكتب بدل",
+    takePhoto: "صوّر",
+    photoTitle: "هذي الصورة؟",
+    cameraTitle: "صوّر المشكلة",
+    shutterLabel: "التقط الصورة",
+    fromGallery: "اختر من الصور",
+    photoLead: "تقدر ترسلها كذا، أو تقول شي معها.",
+    sendPhoto: "أرسل الصورة",
+    addVoice: "ابي اقول شي معها",
+    retake: "صوّر مرة ثانية",
+    withPhoto: "معك صورة",
+    removePhoto: "شيل الصورة",
+    badPhoto: "ما قدرنا نقرا الصورة. جرّب تصوّر مرة ثانية.",
+    textTitle: "اكتب المشكلة",
+    textLead: "اكتبها مثل ما تقولها، ما يحتاج تختار نوعها.",
+    textLabel: "وصف المشكلة",
+    textPlaceholder: "مثال: عمود الإنارة اللي جنب المسجد طافي من أسبوع",
+    continue: "كمّل",
+    toVoice: "ابي اسجّل بصوتي",
+    waiting: "لحظة، نسمع بلاغك ونفهمه…",
+    reviewTitle: "فهمنا كذا",
+    goesTo: "يروح إلى: ",
+    external: (o) => `هذي المشكلة من اختصاص ${o}، بنحوّل البلاغ لهم.`,
+    heard: (t) => `«${t}»`,
+    heardToggle: "اللي سمعناه من التسجيل",
+    unsureLead: (s) => `فهمنا إن البلاغ عن: «${s}». بس ما تأكدنا من نوعه، اختر الأقرب:`,
+    unsureLeadNoSummary: "ما تأكدنا من نوع المشكلة. اختر الأقرب:",
+    confirm: "صح، أرسل البلاغ",
+    change: "لا، غيّر النوع",
+    pickTitle: "وش نوع المشكلة؟",
+    send: "أرسل البلاغ",
+    back: "رجوع",
+    doneTitle: "أبشر، وصل بلاغك",
+    doneLead: (c, m) => `بلاغك عن «${c}» الحين عند ${m}. احفظ الرقم عشان تتابعه.`,
+    trackingLabel: "رقم البلاغ",
+    roadLabel: "مراحل البلاغ",
+    step1: "وصل البلاغ للبلدية",
+    step2: "عند الفريق الميداني",
+    step3: "انحلّت المشكلة",
+    again: "بلاغ جديد",
+    errorTitle: "ما وصل البلاغ",
+    retry: "جرّب مرة ثانية",
+    micDenied: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال، أو اكتب المشكلة بدل.",
+    serverDown: "صار عندنا خلل، جرّب بعد شوي.",
+    locating: "نحدد مكانك…",
+    located: "حددنا مكانك من جوالك.",
+    pickOther: "أو اختر بلدية ثانية",
+    locFailed: "ما وصلنا لمكانك. اختر بلديتك:",
+    noGeo: "ما قدرنا نحدد مكانك.",
+    pickPlace: "اختر بلديتك",
+    placeChosen: "المكان:",
+    digits: "ar-SA",
+  },
+  en: {
+    pageTitle: "Alhay Yehayeek | Report to your municipality by voice",
+    switchTo: "العربية",
+    staffLink: "Municipality screen",
+    startTitle: "What happened?",
+    startLead: "Say it in your own words or take a photo, and we send it to the municipality.",
+    changePlace: "Change",
+    whereLocating: "Your location",
+    whereLocatingName: "Finding your location…",
+    whereNear: "Near you",
+    whereFar: "No municipality near you",
+    whereFailed: "We couldn't get your location",
+    whereFailedName: "Choose your municipality",
+    whereChosen: "You chose",
+    micIdle: "Speak",
+    micRecording: "Done",
+    listening: "Listening…",
+    toText: "I'd rather type",
+    takePhoto: "Photo",
+    photoTitle: "Use this photo?",
+    cameraTitle: "Take a photo of the problem",
+    shutterLabel: "Take photo",
+    fromGallery: "Choose from photos",
+    photoLead: "You can send it as it is, or say something with it.",
+    sendPhoto: "Send photo",
+    addVoice: "Add a voice note",
+    retake: "Retake",
+    withPhoto: "Photo attached",
+    removePhoto: "Remove",
+    badPhoto: "We couldn't read that photo. Try taking it again.",
+    textTitle: "Describe the problem",
+    textLead: "Write it the way you'd say it. No need to pick a type.",
+    textLabel: "Problem description",
+    textPlaceholder: "Example: The street light next to the mosque has been off for a week",
+    continue: "Continue",
+    toVoice: "I'd rather speak",
+    waiting: "One moment, we're reading your report…",
+    reviewTitle: "Here's what we understood",
+    goesTo: "Goes to: ",
+    external: (o) => `This is handled by ${o}. We'll pass your report to them.`,
+    heard: (t) => `“${t}”`,
+    heardToggle: "What we heard in the recording",
+    unsureLead: (s) => `We understood: “${s}”. We're not sure what type it is, so pick the closest:`,
+    unsureLeadNoSummary: "We're not sure what type of problem this is. Pick the closest:",
+    confirm: "Yes, send report",
+    change: "No, change the type",
+    pickTitle: "What kind of problem is it?",
+    send: "Send report",
+    back: "Back",
+    doneTitle: "Your report has been received",
+    doneLead: (c, m) => `Your report about “${c}” is now with ${m}. Keep this number to follow up.`,
+    trackingLabel: "Report number",
+    roadLabel: "Report progress",
+    step1: "Received by the municipality",
+    step2: "With the field team",
+    step3: "Resolved",
+    again: "New report",
+    errorTitle: "Your report wasn't sent",
+    retry: "Try again",
+    micDenied: "Your phone didn't allow us to hear you. Allow it in your phone settings, or type the problem instead.",
+    serverDown: "Something went wrong on our side. Try again in a moment.",
+    locating: "Finding your location…",
+    located: "We found your location from your phone.",
+    pickOther: "Or choose another municipality",
+    locFailed: "We couldn't get your location. Choose your municipality:",
+    noGeo: "We couldn't find your location.",
+    pickPlace: "Choose your municipality",
+    placeChosen: "Location:",
+    digits: "en-US",
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const stages = ["s-start", "s-text", "s-camera", "s-photo", "s-wait", "s-review", "s-pick", "s-done", "s-error"];
+function show(id) {
+  if (id !== "s-camera" && typeof stopCamera === "function") stopCamera();
+  stages.forEach(s => $(s).hidden = s !== id);
+  $("where-wrap").hidden = !["s-start", "s-text", "s-photo"].includes(id);
+  toggleWhere(false);
+}
+
+let lang = "ar";
+try { if (localStorage.getItem("lang") === "en") lang = "en"; } catch {}
+const t = (k) => T[lang][k];
+const nameOf = (o) => lang === "en" ? (o.name_en || o.name) : o.name;
+
+let coords = null, placeState = "locating", municipalities = null;
+let photo = null, photoUrl = null;   // the photo going with the next report, shrunk to keep uploads fast
+let draft = null, picked = null, lastTracking = null;
+let recorder = null, chunks = [], tick = null;
+let audioCtx = null, meterFrame = null;
+
+const LANES = 9;
+$("lanes").innerHTML = "<span></span>".repeat(LANES);
+
+// Bars follow the voice so the person can see the phone is hearing them
+function startMeter(stream) {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const bars = [...$("lanes").children];
+    $("lanes").hidden = false;
+    const draw = () => {
+      analyser.getByteFrequencyData(data);
+      const band = Math.floor(data.length * 0.6 / LANES);
+      bars.forEach((b, i) => {
+        // mirror so the middle bars move most, like a voice centred in the lane
+        const k = Math.abs(i - (LANES - 1) / 2);
+        let sum = 0;
+        for (let j = 0; j < band; j++) sum += data[Math.floor(k) * band + j];
+        const level = Math.min(1, sum / band / 160);
+        b.style.transform = `scaleY(${0.15 + level * 0.85})`;
+      });
+      meterFrame = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch { /* meter is optional */ }
+}
+
+function stopMeter() {
+  cancelAnimationFrame(meterFrame);
+  if (audioCtx) audioCtx.close().catch(() => {});
+  audioCtx = null;
+  $("lanes").hidden = true;
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("pageTitle");
+  document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-label]").forEach(el => el.setAttribute("aria-label", t(el.dataset.label)));
+  $("lang-switch").textContent = t("switchTo");
+  $("lang-switch").lang = lang === "ar" ? "en" : "ar";
+  $("text").placeholder = t("textPlaceholder");
+  renderPlace();
+  if (draft && !$("s-review").hidden) renderReview();
+  if (draft && !$("s-pick").hidden) openPick(pickUnsure);
+  if (!$("s-done").hidden && lastTracking) renderDone(lastTracking);
+}
+
+$("lang-switch").onclick = () => {
+  lang = lang === "ar" ? "en" : "ar";
+  try { localStorage.setItem("lang", lang); } catch {}
+  applyLang();
+};
+
+// Location
+let placeName = null, placeId = null;
+
+function km(a, b, c, d) {
+  const r = (x) => x * Math.PI / 180, R = 6371;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// Same rule as the server: nearest centre within 20 km, otherwise the Amana
+function nearest(lat, lng) {
+  let best = null, dist = Infinity;
+  for (const m of municipalities.items) {
+    const d = km(lat, lng, m.lat, m.lng);
+    if (d < dist) { dist = d; best = m; }
+  }
+  return dist <= 20 ? best : null;
+}
+
+function renderPlace() {
+  let label, name;
+  if (placeState === "locating") { label = t("whereLocating"); name = t("whereLocatingName"); }
+  else if (placeState === "failed" || placeState === "nogeo") { label = t("whereFailed"); name = t("whereFailedName"); }
+  else {
+    const m = municipalities && placeId ? municipalities.items.find(x => x.id === placeId) : null;
+    if (m) { label = placeState === "chosen" ? t("whereChosen") : t("whereNear"); name = nameOf(m); }
+    else { label = t("whereFar"); name = municipalities ? (lang === "en" ? municipalities.amana_en : municipalities.amana) : ""; }
+  }
+  $("where-label").textContent = label;
+  $("where-name").textContent = name;
+  if (municipalities) {
+    $("where-list").innerHTML = municipalities.items.map(m =>
+      `<li><button data-id="${m.id}" aria-pressed="${m.id === placeId}">${nameOf(m)}</button></li>`).join("");
+    $("where-list").querySelectorAll("button").forEach(b => b.onclick = () => {
+      const m = municipalities.items.find(x => x.id === b.dataset.id);
+      coords = { lat: m.lat, lng: m.lng }; placeId = m.id; placeState = "chosen";
+      toggleWhere(false); renderPlace();
+    });
+  }
+}
+
+function toggleWhere(open) {
+  $("where-list").hidden = !open;
+  $("where").setAttribute("aria-expanded", String(open));
+}
+$("where").onclick = () => toggleWhere($("where-list").hidden);
+
+async function initPlace() {
+  municipalities = await (await fetch("/api/municipalities")).json();
+  if (!navigator.geolocation) { placeState = "nogeo"; return renderPlace(); }
+  renderPlace();
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      coords = { lat: p.coords.latitude, lng: p.coords.longitude };
+      const m = nearest(coords.lat, coords.lng);
+      placeId = m ? m.id : null; placeState = "located"; renderPlace();
+    },
+    () => { placeState = "failed"; renderPlace(); toggleWhere(true); },
+    { timeout: 8000 }
+  );
+}
+
+// Recording
+$("mic").onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { return fail(t("micDenied")); }
+  chunks = [];
+  const type = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+  recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    stopMeter();
+    stream.getTracks().forEach(tr => tr.stop());
+    clearInterval(tick);
+    $("mic").classList.remove("recording");
+    $("mic-label").textContent = t("micIdle");
+    $("timer").textContent = "";
+    const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    const fd = new FormData();
+    fd.append("audio", blob, "note.webm");
+    sendDraft(fd);
+  };
+  recorder.start();
+  startMeter(stream);
+  $("mic").classList.add("recording");
+  $("mic-label").textContent = t("micRecording");
+  const t0 = Date.now();
+  const fmt = new Intl.NumberFormat(t("digits"));
+  tick = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    // \u2066...\u2069 keeps minutes before seconds inside Arabic text
+    $("timer").textContent = `${t("listening")} \u2066${fmt.format(Math.floor(s / 60))}:${fmt.format(s % 60).padStart(2, fmt.format(0))}\u2069`;
+    if (s >= 90) recorder.stop();
+  }, 250);
+};
+
+// Phones take 4000px photos; 1280px is plenty to see a pothole and uploads in a second
+async function shrink(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  await img.decode();
+  const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(img.src);
+  return new Promise(res => canvas.toBlob(res, "image/jpeg", 0.85));
+}
+
+function setPhoto(blob) {
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photo = blob;
+  photoUrl = blob ? URL.createObjectURL(blob) : null;
+  $("photo-chip").hidden = !blob;
+  if (blob) { $("photo-chip-img").src = photoUrl; $("photo-preview").src = photoUrl; }
+}
+
+// In-app camera on every device; picking a saved photo stays as the fallback
+let camStream = null;
+
+function stopCamera() {
+  if (camStream) camStream.getTracks().forEach(tr => tr.stop());
+  camStream = null;
+}
+
+async function openCamera() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } }, audio: false });
+  } catch {
+    return $("photo-input").click();   // no camera or no permission: pick a photo instead
+  }
+  $("video").srcObject = camStream;
+  show("s-camera");
+}
+
+$("shutter").onclick = () => {
+  const v = $("video");
+  if (!v.videoWidth) return;
+  const scale = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(v.videoWidth * scale);
+  canvas.height = Math.round(v.videoHeight * scale);
+  canvas.getContext("2d").drawImage(v, 0, 0, canvas.width, canvas.height);
+  stopCamera();
+  canvas.toBlob(b => { setPhoto(b); show("s-photo"); }, "image/jpeg", 0.85);
+};
+$("from-gallery").onclick = () => { stopCamera(); $("photo-input").click(); };
+$("camera-back").onclick = () => { stopCamera(); show("s-start"); };
+
+$("camera").onclick = openCamera;
+$("retake").onclick = openCamera;
+$("photo-input").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return show("s-start");
+  try { setPhoto(await shrink(file)); show("s-photo"); }
+  catch { fail(t("badPhoto")); }
+};
+$("send-photo").onclick = () => sendDraft(new FormData());
+$("add-voice").onclick = () => show("s-start");
+$("photo-remove").onclick = () => setPhoto(null);
+
+$("to-text").onclick = () => { show("s-text"); $("text").focus(); };
+$("back-voice").onclick = () => show("s-start");
+$("send-text").onclick = () => {
+  const v = $("text").value.trim();
+  if (!v) { $("text").focus(); return; }
+  const fd = new FormData(); fd.append("text", v); sendDraft(fd);
+};
+
+function serverMessage(body) {
+  const d = body && body.detail;
+  if (d && typeof d === "object") return d[lang] || d.ar;
+  return t("serverDown");
+}
+
+async function sendDraft(fd) {
+  if (coords) { fd.append("lat", coords.lat); fd.append("lng", coords.lng); }
+  if (photo) fd.append("photo", photo, "photo.jpg");
+  fd.append("lang", lang);
+  show("s-wait");
+  try {
+    const res = await fetch("/api/reports/draft", { method: "POST", body: fd });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(serverMessage(body));
+    draft = body; renderReview();
+  } catch (e) { fail(e.message || t("serverDown")); }
+}
+
+const UNSURE = 0.5;
+
+// What the citizen sees is the model's clean sentence, not the raw transcript.
+function summaryFor(d) {
+  // The keyword baseline copies the transcript into the summary, so there is no clean sentence to show
+  if (d.input_type === "voice" && (d.method || "").startsWith("keywords")) return "";
+  if (lang === "en") return d.summary_en || (d.input_type === "text" ? d.transcript : "");
+  return d.summary || "";
+}
+
+function renderReview() {
+  const c = draft.category;
+  // Not sure, or nothing matched: ask instead of showing a wrong guess
+  if (draft.confidence < UNSURE || c.id === "other") return openPick(true);
+  $("r-kind").textContent = nameOf(c);
+  $("r-summary").textContent = summaryFor(draft);
+  $("r-summary").hidden = !$("r-summary").textContent;
+  $("r-to").textContent = t("goesTo") + nameOf(draft.municipality);
+  $("r-external").hidden = c.owner !== "external";
+  if (c.owner === "external") $("r-external").textContent = T[lang].external(lang === "en" ? c.external_owner_en : c.external_owner);
+  $("r-photo").hidden = !draft.has_photo;
+  if (draft.has_photo) $("r-photo").src = `/api/reports/${draft.id}/photo`;
+  $("r-heard").hidden = draft.input_type !== "voice";
+  $("r-heard").open = false;
+  $("r-said").textContent = T[lang].heard(draft.transcript);
+  const sheet = document.querySelector("#s-review .sheet");
+  if ($("s-review").hidden) { sheet.classList.remove("arrive"); void sheet.offsetWidth; sheet.classList.add("arrive"); }
+  show("s-review");
+}
+
+$("confirm").onclick = () => submit(draft.category.id);
+let pickUnsure = false;
+async function openPick(unsure) {
+  pickUnsure = unsure;
+  const cats = await (await fetch("/api/categories")).json();
+  picked = null; $("confirm-pick").disabled = true;
+  const sum = summaryFor(draft);
+  $("pick-lead").hidden = !unsure;
+  $("pick-lead").textContent = sum ? T[lang].unsureLead(sum) : t("unsureLeadNoSummary");
+  // When unsure, "other" is still offered but last; the back button goes to the start instead of a guess
+  $("back-review").textContent = unsure ? t("toVoice") : t("back");
+  $("choices").innerHTML = cats.map(c => `<li><button aria-pressed="false" data-id="${c.id}">${nameOf(c)}</button></li>`).join("");
+  $("choices").querySelectorAll("button").forEach(b => b.onclick = () => {
+    $("choices").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true"); picked = b.dataset.id; $("confirm-pick").disabled = false;
+  });
+  show("s-pick");
+}
+$("change").onclick = () => openPick(false);
+$("back-review").onclick = () => pickUnsure ? show("s-start") : show("s-review");
+$("confirm-pick").onclick = () => picked && submit(picked);
+
+// Digits in two groups of three so the number is easy to read out over the phone
+function trackingText(no) {
+  const d = new Intl.NumberFormat(t("digits"), { useGrouping: false }).format(Number(no));
+  return d.slice(0, 3) + " " + d.slice(3);
+}
+
+function renderDone(body) {
+  $("d-no").textContent = trackingText(body.tracking_no);
+  $("d-to").textContent = T[lang].doneLead(nameOf(body.category), nameOf(body.municipality));
+}
+
+async function submit(categoryId) {
+  show("s-wait");
+  try {
+    const res = await fetch(`/api/reports/${draft.id}/confirm`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category_id: categoryId })
+    });
+    const body = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(serverMessage(body));
+    lastTracking = body; renderDone(body); show("s-done");
+  } catch (e) { fail(e.message || t("serverDown")); }
+}
+
+function fail(msg) { $("e-msg").textContent = msg; show("s-error"); }
+$("retry").onclick = () => show("s-start");
+$("again").onclick = () => { draft = null; lastTracking = null; $("text").value = ""; setPhoto(null); show("s-start"); };
+
+applyLang();
+initPlace();
+</script>
+</body>
+</html>

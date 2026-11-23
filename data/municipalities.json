@@ -1,0 +1,85 @@
+{
+  "_note": "Approximate centre points for Riyadh sub-municipalities, for routing in the prototype. Replace with official boundary polygons from Amanat Al Riyadh before any real use.",
+  "amana": "أمانة منطقة الرياض",
+  "amana_en": "Riyadh Region Municipality",
+  "sub_municipalities": [
+    {
+      "id": "olaya",
+      "name": "بلدية العليا",
+      "name_en": "Olaya Municipality",
+      "lat": 24.695,
+      "lng": 46.685
+    },
+    {
+      "id": "malaz",
+      "name": "بلدية الملز",
+      "name_en": "Malaz Municipality",
+      "lat": 24.665,
+      "lng": 46.733
+    },
+    {
+      "id": "maather",
+      "name": "بلدية المعذر",
+      "name_en": "Al Maather Municipality",
+      "lat": 24.67,
+      "lng": 46.65
+    },
+    {
+      "id": "shimal",
+      "name": "بلدية الشمال",
+      "name_en": "Al Shimal Municipality",
+      "lat": 24.815,
+      "lng": 46.64
+    },
+    {
+      "id": "rawdah",
+      "name": "بلدية الروضة",
+      "name_en": "Al Rawdah Municipality",
+      "lat": 24.735,
+      "lng": 46.77
+    },
+    {
+      "id": "naseem",
+      "name": "بلدية النسيم",
+      "name_en": "Al Naseem Municipality",
+      "lat": 24.725,
+      "lng": 46.835
+    },
+    {
+      "id": "sulay",
+      "name": "بلدية السلي",
+      "name_en": "Al Sulay Municipality",
+      "lat": 24.61,
+      "lng": 46.82
+    },
+    {
+      "id": "shifa",
+      "name": "بلدية الشفا",
+      "name_en": "Al Shifa Municipality",
+      "lat": 24.56,
+      "lng": 46.71
+    },
+    {
+      "id": "uraija",
+      "name": "بلدية العريجاء",
+      "name_en": "Al Uraija Municipality",
+      "lat": 24.62,
+      "lng": 46.61
+    },
+    {
+      "id": "batha",
+      "name": "بلدية البطحاء",
+      "name_en": "Al Batha Municipality",
+      "lat": 24.635,
+      "lng": 46.72
+    },
+    {
+      "id": "irqah",
+      "name": "بلدية عرقة",
+      "name_en": "Irqah Municipality",
+      "lat": 24.68,
+      "lng": 46.58
+    }
+  ],
+  "max_distance_km": 20
+}

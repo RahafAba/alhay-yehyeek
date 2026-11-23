@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحي يحييك | شاشة البلدية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  html { font-size: 16px; }
+  .head { background: var(--sign-white); border-bottom: 2px solid var(--concrete-deep); padding: 1rem 2rem; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; max-width: 72rem; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 1rem; }
+  .wordmark { display: inline-block; padding: 0.25rem 0.9rem 0.35rem; font-weight: 700; font-size: var(--step-0); white-space: nowrap; }
+  .head h1 { font-size: var(--step-1); }
+  .head select { background: var(--sign-white); border: 2px solid var(--asphalt); border-radius: 8px; padding: 0.3rem 0.6rem; font-family: var(--sign); font-size: var(--step--1); }
+
+  .layout { display: grid; grid-template-columns: 15rem 1fr; gap: 2.5rem; max-width: 72rem; margin: 1.6rem auto 3rem; padding: 0 2rem; }
+
+  .filters h2 { font-size: var(--step-0); margin-bottom: 0.6rem; }
+  .filters ul { list-style: none; padding: 0; margin: 0; }
+  .filters button {
+    width: 100%; display: flex; justify-content: space-between; gap: 0.5rem;
+    padding: 0.4rem 0.6rem; background: none; border: 0; border-inline-start: 4px solid transparent;
+    cursor: pointer; font-family: var(--sign); font-size: var(--step--1); text-align: start;
+  }
+  .filters button[aria-pressed="true"] { border-color: var(--green); background: var(--sign-white); }
+  .filters .n { font-weight: 700; }
+
+  .summary-line { margin: 0 0 1rem; font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
+
+  .report { background: var(--sign-white); border-radius: 10px; padding: 1rem 1.2rem 1.1rem; margin-bottom: 0.8rem; display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.5rem; }
+  .report .kind { font-family: var(--sign); font-weight: 700; color: var(--green); font-size: var(--step-0); }
+  .report .no { font-family: var(--sign); font-size: var(--step--1); direction: ltr; color: var(--muted); }
+  .report .text { grid-column: 1 / -1; margin: 0.2rem 0 0; max-width: 46rem; }
+  .report .said { grid-column: 1 / -1; color: var(--muted); font-size: var(--step--1); max-width: 46rem; margin: 0.2rem 0 0; }
+  .report .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: var(--step--1); margin-top: 0.4rem; align-items: center; color: var(--muted); }
+  .tag { font-family: var(--sign); font-size: 0.8rem; padding: 0.05rem 0.55rem; border: 1.5px solid var(--asphalt); border-radius: 6px; color: var(--ink); }
+  .tag.fixed { background: var(--marking); border-color: var(--marking); }
+  .tag.warn { background: #F6D2CC; border-color: #B3261E; color: #7A1A14; }
+  .tag.ext { background: var(--asphalt); border-color: var(--asphalt); color: var(--sign-white); }
+  audio { height: 2rem; }
+  .report .ph { grid-column: 1 / -1; display: block; width: 12rem; height: 9rem; object-fit: cover; border-radius: 8px; margin-top: 0.4rem; }
+
+  .empty { padding: 3rem 0; font-family: var(--sign); }
+
+  @media (max-width: 48rem) {
+    .layout { grid-template-columns: 1fr; padding: 0 1.2rem; }
+    .head { padding: 1rem 1.2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="curb" role="presentation"></div>
+<header class="head">
+  <div class="head-row">
+    <div class="brand"><span class="wordmark plate">الحي يحييك</span><h1>بلاغات المواطنين</h1></div>
+    <label>
+      <span class="visually-hidden">البلدية</span>
+      <select id="muni"></select>
+    </label>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="filters">
+    <h2>حسب النوع</h2>
+    <ul id="cats"></ul>
+  </aside>
+  <main>
+    <p class="summary-line" id="line" aria-live="polite"></p>
+    <div id="list"></div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ar = new Intl.NumberFormat("ar-SA");
+let all = [], cats = [], current = "";
+
+// one: دقيقة، two: دقيقتين، 3 to 10: دقايق، 11 and up: دقيقة
+function count(n, one, two, few) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n <= 10) return `${ar.format(n)} ${few}`;
+  return `${ar.format(n)} ${one}`;
+}
+
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (s < 60) return "الحين";
+  if (s < 3600) return "قبل " + count(Math.floor(s / 60), "دقيقة", "دقيقتين", "دقايق");
+  if (s < 86400) return "قبل " + count(Math.floor(s / 3600), "ساعة", "ساعتين", "ساعات");
+  return new Date(iso).toLocaleDateString("ar-SA");
+}
+
+function trackingText(no) {
+  const d = new Intl.NumberFormat("ar-SA", { useGrouping: false }).format(Number(no));
+  return d.slice(0, 3) + " " + d.slice(3);
+}
+
+// Who classified the report: shows at a glance whether the LLM is actually answering
+function methodTag(m) {
+  m = m || "";
+  if (m.includes("failed")) return `<span class="tag warn">ما رد الـ LLM، صُنّف بالكلمات المفتاحية</span>`;
+  if (m.startsWith("claude")) return `<span class="tag">صنّفه Claude</span>`;
+  if (m.startsWith("llm")) return `<span class="tag">صنّفه LLM</span>`;
+  return `<span class="tag">كلمات مفتاحية</span>`;
+}
+
+const esc = (t) => (t || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function init() {
+  const [m, c] = await Promise.all([fetch("/api/municipalities").then(r => r.json()), fetch("/api/categories").then(r => r.json())]);
+  cats = c;
+  $("muni").innerHTML = `<option value="">${m.amana} (كل البلديات)</option>` + m.items.map(x => `<option value="${x.id}">${x.name}</option>`).join("");
+  $("muni").onchange = load;
+  await load();
+  setInterval(load, 5000);
+}
+
+async function load() {
+  const q = $("muni").value ? `?municipality=${$("muni").value}` : "";
+  all = await fetch("/api/reports" + q).then(r => r.json());
+  render();
+}
+
+function render() {
+  const counts = {};
+  all.forEach(r => counts[r.category.id] = (counts[r.category.id] || 0) + 1);
+  const items = [{ id: "", name: "الكل", n: all.length }, ...cats.filter(c => counts[c.id]).map(c => ({ ...c, n: counts[c.id] }))];
+  $("cats").innerHTML = items.map(c => `<li><button data-id="${c.id}" aria-pressed="${c.id === current}"><span>${c.name}</span><span class="n">${ar.format(c.n)}</span></button></li>`).join("");
+  $("cats").querySelectorAll("button").forEach(b => b.onclick = () => { current = b.dataset.id; render(); });
+
+  const shown = current ? all.filter(r => r.category.id === current) : all;
+  const fixed = all.filter(r => r.corrected).length;
+  $("line").textContent = all.length
+    ? `عدد البلاغات: ${ar.format(all.length)}. صحّح المواطنون نوع ${ar.format(fixed)} منها بعد ما صنّفها النظام.`
+    : "";
+
+  if (!shown.length) { $("list").innerHTML = `<p class="empty">ما فيه بلاغات هنا للحين. أول ما يرسل مواطن بلاغ بيطلع لك.</p>`; return; }
+
+  $("list").innerHTML = shown.map(r => `
+    <article class="report">
+      <div class="kind">${esc(r.category.name)}</div>
+      <div class="no">${trackingText(r.tracking_no)}</div>
+      <p class="text">${esc(r.summary)}</p>
+      ${r.has_photo ? `<a href="/api/reports/${r.id}/photo" target="_blank" rel="noopener"><img class="ph" src="/api/reports/${r.id}/photo" alt="صورة البلاغ"></a>` : ""}
+      ${r.input_type === "voice" ? `<p class="said">بصوت المواطن: «${esc(r.transcript)}»</p>` : ""}
+      <div class="meta">
+        <span>${esc(r.municipality.name)}</span>
+        <span>${ago(r.submitted_at)}</span>
+        <span>ثقة التصنيف ${ar.format(Math.round(r.confidence * 100))}٪</span>
+        ${methodTag(r.method)}
+        ${r.corrected ? `<span class="tag fixed">صحّحه المواطن</span>` : ""}
+        ${r.lang === "en" ? `<span class="tag">قدّمه بالإنجليزية</span>` : ""}
+        ${r.input_type === "photo" ? `<span class="tag">بلاغ بالصورة بس</span>` : ""}
+        ${r.category.owner === "external" ? `<span class="tag ext">يُحوَّل إلى ${esc(r.category.external_owner)}</span>` : ""}
+        ${r.has_audio ? `<audio controls preload="none" src="/api/reports/${r.id}/audio"></audio>` : ""}
+      </div>
+    </article>`).join("");
+}
+
+init();
+</script>
+</body>
+</html>
