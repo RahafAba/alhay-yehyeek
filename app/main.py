@@ -2,13 +2,13 @@ import os
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import geo
+from . import geo, testing
 from .classify import get_classifier
 from .db import DB
 from .taxonomy import BY_ID, CATEGORIES
@@ -105,6 +105,8 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
     model = getattr(classifier, "model", "")
     speech = "none (text and photo only)" if os.getenv("NO_SPEECH_MODEL") else os.getenv("WHISPER_MODEL", "large-v3")
     print(f"Classifier: {classifier.name}{' (' + model + ')' if model else ''} | Whisper: {speech}", flush=True)
+
+    testing.register(app, db, transcriber, classifier, audio_dir)
 
     @app.get("/api/categories")
     def categories():
@@ -208,8 +210,11 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
         return [_public(r) for r in db.list_submitted(municipality, category)]
 
     @app.get("/api/reports/{report_id}/audio")
-    def audio(report_id: int):
+    def audio(report_id: int, request: Request):
         report = db.get(report_id)
+        # A report's voice is public to the staff screen only once it is submitted
+        if report and report["status"] != "submitted" and not testing.is_local(request):
+            report = None
         if not report or not report["audio_path"]:
             raise error(404, "no_audio")
         # Windows often has no type registered for .webm, and browsers will not play audio sent as text/plain
@@ -217,8 +222,10 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
         return FileResponse(path, media_type=AUDIO_TYPES.get(path.suffix.lower(), "audio/webm"))
 
     @app.get("/api/reports/{report_id}/photo")
-    def photo_file(report_id: int):
+    def photo_file(report_id: int, request: Request):
         report = db.get(report_id)
+        if report and report["status"] not in ("submitted", "draft") and not testing.is_local(request):
+            report = None
         if not report or not report["photo_path"]:
             raise error(404, "no_photo")
         return FileResponse(report["photo_path"])

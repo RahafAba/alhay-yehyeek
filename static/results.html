@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحي يحييك | نتائج الاختبار</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  html { font-size: 15px; }
+  .head { background: var(--sign-white); border-bottom: 2px solid var(--concrete-deep); padding: 1rem 2rem; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; max-width: 80rem; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 1rem; }
+  .wordmark { display: inline-block; padding: 0.25rem 0.9rem 0.35rem; font-weight: 700; white-space: nowrap; }
+  .head h1 { font-size: var(--step-1); }
+  .head a { font-family: var(--sign); font-size: var(--step--1); color: var(--ink); }
+  main { max-width: 80rem; margin: 1.4rem auto 3rem; padding: 0 2rem; }
+  .line { font-family: var(--sign); margin: 0 0 1.2rem; }
+  .line strong { font-size: var(--step-1); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  h2 { font-size: var(--step-0); margin: 0 0 0.5rem; }
+  table { width: 100%; border-collapse: collapse; background: var(--sign-white); font-size: var(--step--1); }
+  th, td { border: 1px solid #9aa0a3; padding: 0.4rem 0.55rem; text-align: start; vertical-align: top; }
+  th { font-family: var(--sign); font-weight: 700; }
+  td.num { white-space: nowrap; }
+  .ok { color: var(--green); font-weight: 700; }
+  .bad { color: #B3261E; font-weight: 700; }
+  .muted { color: var(--muted); }
+  audio { height: 2rem; width: 13rem; }
+  .empty { font-family: var(--sign); padding: 2rem 0; }
+  .denied { font-family: var(--sign); padding: 3rem 0; }
+</style>
+</head>
+<body>
+<div class="curb thin" role="presentation"></div>
+<header class="head">
+  <div class="head-row">
+    <div class="brand"><span class="wordmark plate">الحي يحييك</span><h1>نتائج الاختبار</h1></div>
+    <a href="/api/test/results.csv">تنزيل النتائج (CSV)</a>
+  </div>
+</header>
+<main id="main">
+  <p class="line" id="line"></p>
+  <div class="groups" id="groups"></div>
+  <h2>كل التسجيلات</h2>
+  <div id="rows"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ar = new Intl.NumberFormat("ar-SA");
+const pct = (x) => x === null ? "-" : ar.format(Math.round(x * 100)) + "٪";
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const methodName = (m) => ({ "claude": "Claude", "llm": "LLM", "keywords": "كلمات مفتاحية", "keywords (LLM failed)": "كلمات مفتاحية (الـ LLM ما رد)" }[m] || m || "-");
+
+function groupTable(title, items, label) {
+  if (!items.length) return "";
+  return `<div><h2>${title}</h2><table><tr><th>${label}</th><th>التسجيلات</th><th>صح</th><th>الدقة</th></tr>` +
+    items.map(g => `<tr><td>${esc(g.label ?? g.group)}</td><td class="num">${ar.format(g.count)}</td><td class="num">${ar.format(g.correct)}</td><td class="num">${pct(g.accuracy)}</td></tr>`).join("") +
+    `</table></div>`;
+}
+
+async function load() {
+  // Don't rebuild the page while a recording is playing
+  if ([...document.querySelectorAll("audio")].some(a => !a.paused)) return;
+  const res = await fetch("/api/test/results");
+  if (!res.ok) {
+    $("main").innerHTML = `<p class="denied">هذي الصفحة تفتح من اللابتوب اللي عليه السيرفر بس.</p>`;
+    return;
+  }
+  const d = await res.json();
+  const o = d.overall;
+  $("line").innerHTML = o.count
+    ? `دقة التصنيف: <strong>${pct(o.accuracy)}</strong> (${ar.format(o.correct)} صح من ${ar.format(o.count)}). في الطابور: ${ar.format(d.queued)}. فشلت: ${ar.format(d.failed)}.`
+    : (d.queued ? `في الطابور: ${ar.format(d.queued)}. أول ما يخلص Whisper بتطلع النتائج.` : "");
+
+  const scen = d.by_scenario.map(g => {
+    const row = d.rows.find(r => r.scenario_id === g.group);
+    return { ...g, label: `${ar.format(g.group)}. ${row ? row.expected_name : ""}` };
+  });
+  $("groups").innerHTML =
+    groupTable("حسب اللهجة", d.by_dialect, "اللهجة") +
+    groupTable("حسب العمر", d.by_age, "العمر") +
+    groupTable("حسب المصنف", d.by_method.map(g => ({ ...g, label: methodName(g.group) })), "المصنف") +
+    groupTable("حسب الموقف", scen, "الموقف");
+
+  if (!d.rows.length) {
+    $("rows").innerHTML = `<p class="empty">ما فيه تسجيلات للحين. أرسلي رابط صفحة الاختبار للناس، وأول ما يسجلون بتطلع هنا.</p>`;
+    return;
+  }
+  $("rows").innerHTML = `<table><tr><th>#</th><th>مين</th><th>الموقف</th><th>الصحيح</th><th>اللي طلع</th><th>التفريغ</th><th>الجملة النظيفة</th><th>المصنف</th><th>التسجيل</th></tr>` +
+    d.rows.map(r => {
+      let result;
+      if (r.status === "queued") result = `<span class="muted">في الطابور</span>`;
+      else if (r.status === "failed") result = `<span class="bad">فشل</span><br><span class="muted">${esc(r.error)}</span>`;
+      else result = `<span class="${r.correct ? "ok" : "bad"}">${r.correct ? "صح" : "غلط"}</span>: ${esc(r.predicted_name)}<br><span class="muted">${pct(r.confidence)}</span>`;
+      return `<tr>
+        <td class="num">${ar.format(r.id)}</td>
+        <td>${esc(r.name)}<br><span class="muted">${esc(r.dialect)}، ${esc(r.age_range)}${r.lang === "en" ? "، إنجليزي" : ""}</span></td>
+        <td>${ar.format(r.scenario_id)}. ${esc(r.scenario_text)}</td>
+        <td>${esc(r.expected_name)}</td>
+        <td>${result}</td>
+        <td>${esc(r.transcript)}</td>
+        <td>${esc(r.summary)}</td>
+        <td>${methodName(r.method && r.method.includes("failed") ? "keywords (LLM failed)" : (r.method || "").split(":")[0])}</td>
+        <td><audio controls preload="none" src="/api/test/recordings/${r.id}/audio"></audio></td>
+      </tr>`;
+    }).join("") + `</table>`;
+}
+
+load();
+setInterval(load, 10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحي يحييك | اختبار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  main { flex: 1 0 auto; width: 100%; max-width: 34rem; margin: 0 auto; padding: 1.2rem 1.25rem 2rem; }
+  .top { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
+  .wordmark { display: inline-block; padding: 0.3rem 1rem 0.4rem; font-weight: 700; font-size: var(--step-0); white-space: nowrap; }
+  .lang-switch { background: var(--sign-white); border: 2px solid var(--asphalt); border-radius: 8px; padding: 0.1rem 0.8rem; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  [hidden] { display: none !important; }
+  h1 { font-size: var(--step-2); }
+  .lead { margin: 0.5rem 0 0; color: var(--muted); }
+
+  .field { margin-top: 1.4rem; }
+  .field > label, .field > .label { display: block; font-family: var(--sign); font-weight: 700; margin-bottom: 0.4rem; }
+  .field input[type=text] { width: 100%; padding: 0.6rem 0.8rem; border: 2px solid var(--asphalt); border-radius: 8px; background: var(--sign-white); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips button { padding: 0.45rem 0.9rem; border: 2px solid var(--concrete-deep); border-radius: 8px; background: var(--sign-white); cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .chips button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--sign-white); }
+  .consent { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 1.4rem; font-size: var(--step--1); }
+  .consent input { width: 1.2rem; height: 1.2rem; margin-top: 0.3rem; flex: none; }
+  .form-error { color: #B3261E; font-size: var(--step--1); margin-top: 0.8rem; min-height: 1.4em; }
+
+  .progress { display: flex; justify-content: space-between; align-items: center; font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
+  .bar { height: 0.7rem; margin-top: 0.4rem; border-radius: 4px; background: var(--asphalt); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--green); transition: width 300ms; }
+
+  .scenario { margin-top: 1.4rem; padding: 1.2rem 1.3rem 1.3rem; }
+  .scenario .label { font-size: var(--step--1); font-weight: 500; opacity: 0.85; }
+  .scenario .text { font-size: var(--step-1); font-weight: 700; line-height: 1.5; margin-top: 0.3rem; }
+  .hint { font-size: var(--step--1); color: var(--muted); margin-top: 0.8rem; }
+
+  .record {
+    display: flex; align-items: center; justify-content: center; gap: 0.7rem; width: 100%; margin-top: 1.4rem; padding: 1.2rem;
+    border: 0; border-radius: 14px; cursor: pointer; font-family: var(--sign); font-weight: 700; font-size: var(--step-1);
+    background: var(--green); color: var(--sign-white); box-shadow: inset 0 0 0 5px var(--green), inset 0 0 0 8px var(--sign-white);
+  }
+  .record svg { width: 2rem; height: 2rem; }
+  .record.recording { background: var(--asphalt); box-shadow: inset 0 0 0 5px var(--asphalt), inset 0 0 0 8px var(--marking); }
+  .listening { margin-top: 1.4rem; padding: 2rem 1rem; text-align: center; font-family: var(--sign); font-size: var(--step-1); background: var(--sign-white); border-radius: 14px; }
+  .lanes { display: flex; justify-content: center; align-items: center; gap: 7px; height: 3rem; margin-top: 1rem; }
+  .lanes span { width: 7px; height: 100%; border-radius: 2px; background: var(--marking); transform: scaleY(0.15); transition: transform 80ms linear; }
+  .row-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
+  .link { background: none; border: 0; text-decoration: underline; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .sent { font-family: var(--sign); font-size: var(--step--1); color: var(--green); min-height: 1.5em; }
+  .sent.err { color: #B3261E; }
+  footer { flex-shrink: 0; }
+
+  html[lang="en"] { --sign: "Noto Sans", "Segoe UI", Arial, sans-serif; --text: "Noto Sans", "Segoe UI", Arial, sans-serif; }
+  html[lang="en"] .wordmark, html[lang="en"] .lang-switch { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
+</style>
+</head>
+<body>
+<div class="curb" role="presentation"></div>
+<header class="top">
+  <span class="wordmark plate" lang="ar">الحي يحييك</span>
+  <button class="lang-switch" id="lang-switch">English</button>
+</header>
+
+<main>
+  <!-- 1. Who is recording -->
+  <section id="s-intro">
+    <h1 data-t="introTitle"></h1>
+    <p class="lead" data-t="introLead"></p>
+
+    <div class="field">
+      <label for="name" data-t="nameLabel"></label>
+      <input type="text" id="name" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <span class="label" data-t="dialectLabel"></span>
+      <div class="chips" id="dialects"></div>
+    </div>
+    <div class="field">
+      <span class="label" data-t="ageLabel"></span>
+      <div class="chips" id="ages"></div>
+    </div>
+    <label class="consent"><input type="checkbox" id="consent"><span data-t="consent"></span></label>
+    <p class="form-error" id="form-error" role="alert"></p>
+    <button class="btn primary" id="start" data-t="start"></button>
+  </section>
+
+  <!-- 2. One scenario at a time -->
+  <section id="s-scenario" hidden>
+    <div class="progress"><span id="count"></span><span id="queue-note"></span></div>
+    <div class="bar"><span id="bar" style="width:0"></span></div>
+
+    <div class="scenario plate" id="scenario-card">
+      <div class="label" data-t="scenarioLabel"></div>
+      <div class="text" id="scenario-text"></div>
+    </div>
+    <div class="listening" id="listening" hidden><span data-t="listening"></span></div>
+    <div class="lanes" id="lanes" aria-hidden="true" hidden></div>
+    <p class="hint" id="hint" data-t="hint"></p>
+
+    <button class="record" id="record">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+      <span id="record-label" data-t="record"></span>
+    </button>
+    <div class="row-actions">
+      <span class="sent" id="sent" aria-live="polite"></span>
+      <button class="link" id="skip" data-t="skip"></button>
+    </div>
+  </section>
+
+  <!-- 3. Done -->
+  <section id="s-done" hidden>
+    <h1 data-t="doneTitle"></h1>
+    <p class="lead" id="done-lead"></p>
+  </section>
+</main>
+<footer><div class="curb" role="presentation"></div></footer>
+
+<script>
+const T = {
+  ar: {
+    switchTo: "English",
+    introTitle: "ساعدنا نختبر التطبيق",
+    introLead: "بنعرض لك مواقف من الحي، واحد واحد. اقرأ الموقف، وبعدين سجّل كأنك تبلغ البلدية فعلًا، بكلامك ولهجتك. ما يحتاج تقرا الجملة نفسها.",
+    nameLabel: "اسمك الأول",
+    dialectLabel: "لهجتك",
+    ageLabel: "عمرك",
+    consent: "أوافق إن تسجيلاتي تُستخدم لاختبار التطبيق وتحسينه فقط. تنحفظ عند صاحبة المشروع ولا تُنشر.",
+    start: "ابدأ",
+    needDetails: "اكتب اسمك واختر لهجتك وعمرك.",
+    needConsent: "لازم توافق قبل ما نبدأ.",
+    scenarioLabel: "الموقف",
+    hint: "لما تضغط سجّل، الجملة بتختفي. قل المشكلة بكلامك.",
+    record: "سجّل",
+    stop: "خلصت",
+    listening: "نسمعك… قل المشكلة بكلامك",
+    skip: "تخطّ هذا الموقف",
+    count: (i, n) => `الموقف ${i} من ${n}`,
+    sent: "وصل التسجيل",
+    sending: "يرسل…",
+    sendFailed: "ما وصل التسجيل. سجّله مرة ثانية.",
+    empty: "التسجيل طلع فاضي. سجّل مرة ثانية.",
+    micDenied: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال وارجع للصفحة.",
+    doneTitle: "شكرًا لك",
+    doneLead: (n) => `سجّلت ${n} موقف. هذا يساعدنا نعرف وين يفهم التطبيق اللهجة ووين يغلط.`,
+    dialects: { "نجدي": "نجدي", "حجازي": "حجازي", "جنوبي": "جنوبي", "شمالي": "شمالي", "شرقي": "شرقي", "أخرى": "أخرى" },
+    ages: { "أقل من 25": "أقل من 25", "25 إلى 44": "25 إلى 44", "45 إلى 59": "45 إلى 59", "60 وفوق": "60 وفوق" },
+  },
+  en: {
+    switchTo: "العربية",
+    introTitle: "Help us test the app",
+    introLead: "We'll show you situations from a neighbourhood, one at a time. Read each one, then record yourself reporting it to the municipality in your own words. No need to read the sentence out.",
+    nameLabel: "Your first name",
+    dialectLabel: "Your dialect",
+    ageLabel: "Your age",
+    consent: "I agree that my recordings are used only to test and improve this app. They stay with the project owner and are not published.",
+    start: "Start",
+    needDetails: "Write your name and choose your dialect and age.",
+    needConsent: "Please agree before we start.",
+    scenarioLabel: "Situation",
+    hint: "When you press Record, the sentence disappears. Describe the problem in your own words.",
+    record: "Record",
+    stop: "Done",
+    listening: "Listening… describe the problem in your own words",
+    skip: "Skip this one",
+    count: (i, n) => `Situation ${i} of ${n}`,
+    sent: "Recording received",
+    sending: "Sending…",
+    sendFailed: "The recording didn't arrive. Please record it again.",
+    empty: "The recording came out empty. Please record it again.",
+    micDenied: "Your phone didn't allow us to hear you. Allow the microphone in your phone settings and come back.",
+    doneTitle: "Thank you",
+    doneLead: (n) => `You recorded ${n} situations. This shows us where the app understands people and where it gets things wrong.`,
+    dialects: { "نجدي": "Najdi", "حجازي": "Hijazi", "جنوبي": "Southern", "شمالي": "Northern", "شرقي": "Eastern", "أخرى": "Other / not Arabic" },
+    ages: { "أقل من 25": "Under 25", "25 إلى 44": "25 to 44", "45 إلى 59": "45 to 59", "60 وفوق": "60 and over" },
+  },
+};
+
+const $ = (id) => document.getElementById(id);
+const stages = ["s-intro", "s-scenario", "s-done"];
+const show = (id) => stages.forEach(s => $(s).hidden = s !== id);
+
+let lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ar";
+const t = (k) => T[lang][k];
+let options = null, dialect = null, age = null;
+let token = null, scenarios = [], order = [], pos = 0, sentCount = 0;
+let recorder = null, chunks = [], stream = null, audioCtx = null, frame = null;
+let uploads = Promise.resolve();
+
+function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-t]").forEach(el => { const v = t(el.dataset.t); if (typeof v === "string") el.textContent = v; });
+  $("lang-switch").textContent = t("switchTo");
+  renderChips();
+}
+
+function renderChips() {
+  if (!options) return;
+  const chip = (box, list, map, current, set) => {
+    box.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === current}">${map[v]}</button>`).join("");
+    box.querySelectorAll("button").forEach(b => b.onclick = () => { set(b.dataset.v); renderChips(); });
+  };
+  chip($("dialects"), options.dialects, t("dialects"), dialect, v => dialect = v);
+  chip($("ages"), options.age_ranges, t("ages"), age, v => age = v);
+}
+
+$("lang-switch").onclick = () => {
+  // Language is fixed once recording starts, because the scenarios are in that language
+  if (!$("s-intro").hidden) { lang = lang === "ar" ? "en" : "ar"; applyLang(); }
+};
+
+$("start").onclick = async () => {
+  const name = $("name").value.trim();
+  if (!name || !dialect || !age) return $("form-error").textContent = t("needDetails");
+  if (!$("consent").checked) return $("form-error").textContent = t("needConsent");
+  $("form-error").textContent = "";
+  const res = await fetch("/api/test/testers", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, dialect, age_range: age, lang, consent: true }),
+  });
+  if (!res.ok) return $("form-error").textContent = t("needDetails");
+  token = (await res.json()).token;
+  store("alhay_tester", token);
+  history.replaceState(null, "", `?t=${token}`);
+  await begin([]);
+};
+
+async function begin(recorded) {
+  scenarios = await (await fetch(`/api/test/scenarios?lang=${lang}`)).json();
+  order = scenarios.filter(s => !recorded.includes(s.id));
+  sentCount = recorded.length;
+  pos = 0;
+  if (!order.length) return finish();
+  show("s-scenario");
+  renderScenario();
+}
+
+function renderScenario() {
+  const s = order[pos];
+  const done = scenarios.length - order.length + pos;
+  $("count").textContent = t("count")(done + 1, scenarios.length);
+  $("bar").style.width = `${Math.round(100 * done / scenarios.length)}%`;
+  $("scenario-text").textContent = s.text;
+  $("scenario-card").hidden = false;
+  $("hint").hidden = false;
+  $("listening").hidden = true;
+  $("lanes").hidden = true;
+  $("record").classList.remove("recording");
+  $("record-label").textContent = t("record");
+}
+
+function next() {
+  pos++;
+  if (pos >= order.length) return finish();
+  renderScenario();
+}
+
+async function finish() {
+  await uploads;
+  // A failed upload puts its situation back in the list, so check again before saying thank you
+  if (pos < order.length) { show("s-scenario"); return renderScenario(); }
+  show("s-done");
+  $("done-lead").textContent = t("doneLead")(sentCount);
+  store("alhay_tester", null);
+}
+
+$("skip").onclick = () => { if (!recorder || recorder.state !== "recording") next(); };
+
+// Bars follow the voice so the person can see the phone is hearing them
+function startMeter() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const N = 9;
+    $("lanes").innerHTML = "<span></span>".repeat(N);
+    const bars = [...$("lanes").children];
+    $("lanes").hidden = false;
+    const draw = () => {
+      analyser.getByteFrequencyData(data);
+      const band = Math.floor(data.length * 0.6 / N);
+      bars.forEach((b, i) => {
+        const k = Math.floor(Math.abs(i - (N - 1) / 2));
+        let sum = 0;
+        for (let j = 0; j < band; j++) sum += data[k * band + j];
+        b.style.transform = `scaleY(${0.15 + Math.min(1, sum / band / 160) * 0.85})`;
+      });
+      frame = requestAnimationFrame(draw);
+    };
+    draw();
+  } catch {}
+}
+
+function stopMeter() {
+  cancelAnimationFrame(frame);
+  if (audioCtx) audioCtx.close().catch(() => {});
+  audioCtx = null;
+}
+
+$("record").onclick = async () => {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { $("sent").className = "sent err"; $("sent").textContent = t("micDenied"); return; }
+  const scenario = order[pos];
+  chunks = [];
+  const type = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+  recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+  recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
+  recorder.onstop = () => {
+    stopMeter();
+    stream.getTracks().forEach(tr => tr.stop());
+    const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+    if (blob.size < 1000) {
+      $("sent").className = "sent err"; $("sent").textContent = t("empty");
+      return renderScenario();
+    }
+    upload(scenario.id, blob);
+    next();
+  };
+  recorder.start(250);
+  // Hide the sentence so the person says it their own way instead of reading it
+  $("scenario-card").hidden = true;
+  $("hint").hidden = true;
+  $("listening").hidden = false;
+  $("record").classList.add("recording");
+  $("record-label").textContent = t("stop");
+  $("sent").textContent = "";
+  startMeter();
+};
+
+// Uploads run one after another in the background, so the person can move straight on
+function upload(scenarioId, blob) {
+  $("sent").className = "sent"; $("sent").textContent = t("sending");
+  uploads = uploads.then(async () => {
+    const fd = new FormData();
+    fd.append("token", token);
+    fd.append("scenario_id", scenarioId);
+    fd.append("audio", blob, "note.webm");
+    try {
+      const res = await fetch("/api/test/recordings", { method: "POST", body: fd });
+      if (!res.ok) throw new Error();
+      sentCount++;
+      $("sent").className = "sent"; $("sent").textContent = t("sent");
+    } catch {
+      // Put the scenario back at the end so it can be recorded again
+      order.push(scenarios.find(s => s.id === scenarioId));
+      $("sent").className = "sent err"; $("sent").textContent = t("sendFailed");
+    }
+  });
+}
+
+async function init() {
+  options = await (await fetch("/api/test/options")).json();
+  applyLang();
+  // Coming back: carry on from the first situation not yet recorded
+  token = new URLSearchParams(location.search).get("t") || load("alhay_tester");
+  if (token) {
+    const res = await fetch(`/api/test/testers/${encodeURIComponent(token)}`);
+    if (res.ok) {
+      const p = await res.json();
+      lang = p.lang; applyLang();
+      history.replaceState(null, "", `?t=${token}`);
+      return begin(p.recorded);
+    }
+    token = null; store("alhay_tester", null);
+  }
+  show("s-intro");
+}
+
+init();
+</script>
+</body>
+</html>

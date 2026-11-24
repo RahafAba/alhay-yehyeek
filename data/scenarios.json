@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1,
+    "category_id": "road_damage",
+    "ar": "فيه حفرة كبيرة في الشارع اللي قدام بيتكم، والسيارات تنزل فيها",
+    "en": "There's a big pothole in the street in front of your house and cars keep dropping into it"
+  },
+  {
+    "id": 2,
+    "category_id": "road_damage",
+    "ar": "المطب اللي عند المدرسة انكسر وصار خطر",
+    "en": "The speed bump by the school is broken and has become dangerous"
+  },
+  {
+    "id": 3,
+    "category_id": "street_lighting",
+    "ar": "عمود الإنارة اللي جنب المسجد طافي من أسبوع والشارع مظلم",
+    "en": "The street light next to the mosque has been off for a week and the street is dark"
+  },
+  {
+    "id": 4,
+    "category_id": "waste",
+    "ar": "الحاوية مليانة من أيام، والقطاوة نثرت الزبالة في الشارع",
+    "en": "The bin has been full for days and cats have scattered the rubbish across the street"
+  },
+  {
+    "id": 5,
+    "category_id": "waste",
+    "ar": "ريحة الزبالة قوية في الحي وما أحد جا يشيلها",
+    "en": "The smell of rubbish is strong in the neighbourhood and nobody has come to collect it"
+  },
+  {
+    "id": 6,
+    "category_id": "rainwater",
+    "ar": "بعد المطر الشارع انغمر بالموية وما تقدرون تطلعون بالسيارة",
+    "en": "After the rain the street flooded and you can't get the car out"
+  },
+  {
+    "id": 7,
+    "category_id": "water_leak",
+    "ar": "الماسورة اللي بالشارع مكسورة والموية تطلع من أمس",
+    "en": "The water pipe in the street is broken and water has been coming out since yesterday"
+  },
+  {
+    "id": 8,
+    "category_id": "water_leak",
+    "ar": "فيه مجاري طافحة عند الجيران والريحة واصلة لبيتكم",
+    "en": "Sewage is overflowing at the neighbours' and the smell reaches your house"
+  },
+  {
+    "id": 9,
+    "category_id": "sidewalks",
+    "ar": "الرصيف اللي قدام البقالة مكسر والبلاط مخلوع",
+    "en": "The pavement in front of the grocery is broken and the tiles are coming loose"
+  },
+  {
+    "id": 10,
+    "category_id": "visual_distortion",
+    "ar": "فيه كتابات وخربشات على جدار المدرسة",
+    "en": "There's graffiti all over the school wall"
+  },
+  {
+    "id": 11,
+    "category_id": "construction_debris",
+    "ar": "أحد رمى ردم وطوب في الأرض الفاضية اللي جنبكم",
+    "en": "Someone dumped rubble and bricks on the empty lot next to you"
+  },
+  {
+    "id": 12,
+    "category_id": "stray_animals",
+    "ar": "كلاب ضالة تلحق العيال وهم رايحين للمدرسة",
+    "en": "Stray dogs chase the children on their way to school"
+  },
+  {
+    "id": 13,
+    "category_id": "stray_animals",
+    "ar": "فيه قطو ميت في الشارع من يومين",
+    "en": "There's a dead cat in the street and it has been there for two days"
+  },
+  {
+    "id": 14,
+    "category_id": "parks",
+    "ar": "المراجيح في حديقة الحي مكسرة والعيال ينجرحون",
+    "en": "The swings in the neighbourhood park are broken and children are getting hurt"
+  },
+  {
+    "id": 15,
+    "category_id": "parks",
+    "ar": "إنارة الممشى طافية والناس ما يقدرون يمشون بالليل",
+    "en": "The lights on the walking track are off and people can't walk there at night"
+  },
+  {
+    "id": 16,
+    "category_id": "abandoned_vehicles",
+    "ar": "فيه سيارة مصدومة واقفة في الحي من شهور ومحد يحركها",
+    "en": "A wrecked car has been parked in the neighbourhood for months and nobody moves it"
+  },
+  {
+    "id": 17,
+    "category_id": "shop_violations",
+    "ar": "المطعم اللي عندكم شفت فيه صراصير والأكل مكشوف",
+    "en": "You saw cockroaches in the local restaurant and the food is left uncovered"
+  },
+  {
+    "id": 18,
+    "category_id": "shop_violations",
+    "ar": "البقالة تبيع أغراض منتهية",
+    "en": "The grocery is selling expired products"
+  },
+  {
+    "id": 19,
+    "category_id": "heritage_buildings",
+    "ar": "بيت طين قديم في الديرة بدا يطيح بعد المطر",
+    "en": "An old mud house in the old town started collapsing after the rain"
+  },
+  {
+    "id": 20,
+    "category_id": "rainwater",
+    "ar": "المطر نزل والموية تجمعت في الحفرة اللي بالشارع",
+    "en": "It rained and water collected in the pothole in the street"
+  },
+  {
+    "id": 21,
+    "category_id": "other",
+    "ar": "جيرانكم عندهم زواج والسيارات سادة الشارع",
+    "en": "Your neighbours have a wedding and cars are blocking the street"
+  },
+  {
+    "id": 22,
+    "category_id": "other",
+    "ar": "فيه إزعاج وصوت عالي كل ليلة من ورشة في الحي",
+    "en": "There's loud noise every night from a workshop in the neighbourhood"
+  }
+]

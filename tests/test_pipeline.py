@@ -71,7 +71,7 @@ def test_llm_classifier_falls_back_when_endpoint_down():
 def test_voice_draft_then_confirm(client):
     r = client.post(
         "/api/reports/draft",
-        files={"audio": ("note.webm", b"fake-audio", "audio/webm")},
+        files={"audio": ("note.webm", b"x" * 5000, "audio/webm")},
         data={"lat": "24.695", "lng": "46.685"},
     )
     assert r.status_code == 200
@@ -92,7 +92,9 @@ def test_voice_draft_then_confirm(client):
 
     listed = client.get("/api/reports", params={"municipality": "olaya"}).json()
     assert [x["id"] for x in listed] == [draft["id"]]
-    assert client.get(f"/api/reports/{draft['id']}/audio").status_code == 200
+    audio = client.get(f"/api/reports/{draft['id']}/audio")
+    assert audio.status_code == 200
+    assert audio.headers["content-type"].startswith("audio/webm")
 
 
 def test_citizen_correction_is_recorded(client):
@@ -145,7 +147,7 @@ def test_keyword_classifier_english(text, expected):
 def test_english_voice_lets_whisper_detect_language(tmp_path):
     t = RecordingTranscriber("Garbage everywhere near the park entrance")
     c = TestClient(create_app(db_path=tmp_path / "t.db", transcriber=t, classifier=KeywordClassifier()))
-    r = c.post("/api/reports/draft", files={"audio": ("n.webm", b"x", "audio/webm")}, data={"lang": "en"}).json()
+    r = c.post("/api/reports/draft", files={"audio": ("n.webm", b"x" * 5000, "audio/webm")}, data={"lang": "en"}).json()
     assert t.languages == [None]
     assert r["lang"] == "en"
     assert r["category"]["name_en"] == "Cleanliness and waste"
@@ -155,7 +157,7 @@ def test_english_voice_lets_whisper_detect_language(tmp_path):
 def test_arabic_voice_forces_arabic(tmp_path):
     t = RecordingTranscriber("الحاويه مليانه زباله")
     c = TestClient(create_app(db_path=tmp_path / "t.db", transcriber=t, classifier=KeywordClassifier()))
-    c.post("/api/reports/draft", files={"audio": ("n.webm", b"x", "audio/webm")})
+    c.post("/api/reports/draft", files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
     assert t.languages == ["ar"]
 
 
@@ -255,3 +257,141 @@ def test_claude_receives_the_photo(monkeypatch):
     assert blocks[0]["type"] == "image" and blocks[0]["source"]["media_type"] == "image/jpeg"
     assert "الصورة بس" in blocks[1]["text"]
     assert r.category_id == "road_damage"
+
+
+def test_empty_voice_note_is_refused(client):
+    r = client.post("/api/reports/draft", files={"audio": ("n.webm", b"", "audio/webm")})
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "bad_audio"
+
+
+def test_unreadable_voice_note_gives_clear_error(tmp_path):
+    class Broken:
+        def transcribe(self, path, language="ar"):
+            raise EOFError("End of file")
+    c = TestClient(create_app(db_path=tmp_path / "t.db", transcriber=Broken(), classifier=KeywordClassifier()))
+    r = c.post("/api/reports/draft", files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
+    assert r.status_code == 422
+    assert r.json()["detail"]["code"] == "bad_audio"
+
+
+def test_claude_request_has_no_temperature(monkeypatch):
+    # Current Claude models reject `temperature` with HTTP 400
+    import httpx as _httpx
+    sent = {}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"content": [{"type": "text", "text": '{"category_id": "waste", "confidence": 0.9, "summary": "x", "summary_en": "x"}'}]}
+
+    monkeypatch.setattr(_httpx, "post", lambda url, **kw: (sent.update(kw["json"]), Resp())[1])
+    ClaudeClassifier("key").classify("زباله")
+    assert "temperature" not in sent
+
+
+def test_claude_tool_answer_is_used(monkeypatch):
+    import httpx as _httpx
+    sent = {}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"content": [{"type": "tool_use", "name": "submit_report", "input": {
+                "category_id": "water_leak", "confidence": 0.92,
+                "summary": "ماسورة مكسورة والماء يسيل في الحي", "summary_en": "A burst pipe"}}]}
+
+    monkeypatch.setattr(_httpx, "post", lambda url, **kw: (sent.update(kw["json"]), Resp())[1])
+    r = ClaudeClassifier("key").classify("الماصورة في الحي مغير تخرخر مويه")
+    assert sent["tool_choice"] == {"type": "tool", "name": "submit_report"}
+    assert r.category_id == "water_leak" and r.summary.startswith("ماسورة")
+
+
+def test_claude_prose_answer_retries_then_falls_back(monkeypatch, capsys):
+    import httpx as _httpx
+    calls = []
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"content": [{"type": "text", "text": "هذا البلاغ عن تسرب مياه"}]}
+
+    monkeypatch.setattr(_httpx, "post", lambda url, **kw: (calls.append(1), Resp())[1])
+    r = ClaudeClassifier("key").classify("الماصورة تخرخر مويه")
+    assert len(calls) == 2
+    assert r.method == "keywords (claude failed)"
+    assert "هذا البلاغ" in capsys.readouterr().out
+
+
+# ---- testing mode
+
+def _tester(c, lang="ar"):
+    r = c.post("/api/test/testers", json={"name": "أبوي", "dialect": "نجدي", "age_range": "60 وفوق", "lang": lang, "consent": True})
+    assert r.status_code == 200
+    return r.json()["token"]
+
+
+def test_tester_needs_consent(client):
+    r = client.post("/api/test/testers", json={"name": "x", "dialect": "نجدي", "age_range": "60 وفوق", "consent": False})
+    assert r.status_code == 422
+
+
+def test_scenarios_in_both_languages(client):
+    ar = client.get("/api/test/scenarios").json()
+    en = client.get("/api/test/scenarios", params={"lang": "en"}).json()
+    assert len(ar) == len(en) == 22
+    assert ar[6]["id"] == 7 and "الماسورة" in ar[6]["text"]
+    assert "pipe" in en[6]["text"]
+
+
+def test_recording_is_queued_scored_and_hidden_from_staff(tmp_path):
+    t = FixedTranscriber("الماصوره في الحي مغير تخرخر مويه")
+    c = TestClient(create_app(db_path=tmp_path / "t.db", transcriber=t, classifier=KeywordClassifier()))
+    token = _tester(c)
+    r = c.post("/api/test/recordings", data={"token": token, "scenario_id": "7"},
+               files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
+    assert r.status_code == 200
+    c.app.state.test_jobs.join()
+
+    res = c.get("/api/test/results").json()
+    row = res["rows"][0]
+    assert row["status"] == "done"
+    assert row["expected_category"] == row["predicted_category"] == "water_leak"
+    assert res["overall"] == {"count": 1, "correct": 1, "accuracy": 1.0}
+    assert res["by_dialect"][0]["group"] == "نجدي"
+    assert c.get(f"/api/test/testers/{token}").json()["recorded"] == [7]
+
+    # test recordings never reach the municipality screen
+    assert c.get("/api/reports").json() == []
+    csv_text = c.get("/api/test/results.csv").text
+    assert "water_leak" in csv_text
+
+
+def test_results_are_not_served_through_the_tunnel(client):
+    assert client.get("/api/test/results", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 404
+    assert client.get("/api/test/results.csv", headers={"x-forwarded-for": "1.2.3.4"}).status_code == 404
+
+
+def test_failed_transcription_is_recorded(tmp_path):
+    class Broken:
+        def transcribe(self, path, language="ar"):
+            raise EOFError("End of file")
+    c = TestClient(create_app(db_path=tmp_path / "t.db", transcriber=Broken(), classifier=KeywordClassifier()))
+    token = _tester(c)
+    c.post("/api/test/recordings", data={"token": token, "scenario_id": "1"}, files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
+    c.app.state.test_jobs.join()
+    res = c.get("/api/test/results").json()
+    assert res["failed"] == 1 and res["rows"][0]["status"] == "failed"
+
+
+def test_unsubmitted_report_audio_not_public(client):
+    d = client.post("/api/reports/draft", files={"audio": ("n.webm", b"x" * 5000, "audio/webm")}).json()
+    assert client.get(f"/api/reports/{d['id']}/audio", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 404
+    client.post(f"/api/reports/{d['id']}/confirm", json={"category_id": d["category"]["id"]})
+    assert client.get(f"/api/reports/{d['id']}/audio", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 200
