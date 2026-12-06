@@ -6,7 +6,7 @@
 <title>الحي يحييك | شاشة البلدية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=Noto+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
 <style>
   html { font-size: 16px; }
@@ -31,11 +31,14 @@
 
   .summary-line { margin: 0 0 1rem; font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
 
-  .report { background: var(--sign-white); border-radius: 10px; padding: 1rem 1.2rem 1.1rem; margin-bottom: 0.8rem; display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.5rem; }
+  .report { background: var(--sign-white); border-radius: 16px; padding: 1rem 1.2rem 1.1rem; margin-bottom: 0.8rem; display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1.5rem; }
   .report .kind { font-family: var(--sign); font-weight: 700; color: var(--green); font-size: var(--step-0); }
   .report .no { font-family: var(--sign); font-size: var(--step--1); direction: ltr; color: var(--muted); }
-  .report .text { grid-column: 1 / -1; margin: 0.2rem 0 0; max-width: 46rem; }
-  .report .said { grid-column: 1 / -1; color: var(--muted); font-size: var(--step--1); max-width: 46rem; margin: 0.2rem 0 0; }
+  .report .text { grid-column: 1 / -1; margin: 0.3rem 0 0; max-width: 46rem; font-size: 1.15rem; line-height: 1.6; }
+  .report .voice { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; font-family: var(--sign); font-size: var(--step--1); }
+  .report .said { grid-column: 1 / -1; max-width: 46rem; margin: 0.4rem 0 0; font-size: var(--step--1); }
+  .report .said summary { cursor: pointer; font-family: var(--sign); width: fit-content; }
+  .report .said p { margin: 0.3rem 0 0; }
   .report .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: var(--step--1); margin-top: 0.4rem; align-items: center; color: var(--muted); }
   .tag { font-family: var(--sign); font-size: 0.8rem; padding: 0.05rem 0.55rem; border: 1.5px solid var(--asphalt); border-radius: 6px; color: var(--ink); }
   .tag.fixed { background: var(--marking); border-color: var(--marking); }
@@ -45,6 +48,9 @@
   .report .ph { grid-column: 1 / -1; display: block; width: 12rem; height: 9rem; object-fit: cover; border-radius: 8px; margin-top: 0.4rem; }
 
   .empty { padding: 3rem 0; font-family: var(--sign); }
+  .stages { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.7rem; }
+  .stages button { min-height: 40px; padding: 0.3rem 0.9rem; border: 2px solid #E1E6E2; border-radius: 10px; background: #FFFFFF; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .stages button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFFFFF; }
 
   @media (max-width: 48rem) {
     .layout { grid-template-columns: 1fr; padding: 0 1.2rem; }
@@ -53,7 +59,6 @@
 </style>
 </head>
 <body>
-<div class="curb" role="presentation"></div>
 <header class="head">
   <div class="head-row">
     <div class="brand"><span class="wordmark plate">الحي يحييك</span><h1>بلاغات المواطنين</h1></div>
@@ -122,6 +127,8 @@ async function init() {
 }
 
 async function load() {
+  // Don't rebuild the list while someone is listening or reading a transcript
+  if ([...document.querySelectorAll("audio")].some(a => !a.paused) || document.querySelector("details[open]")) return;
   const q = $("muni").value ? `?municipality=${$("muni").value}` : "";
   all = await fetch("/api/reports" + q).then(r => r.json());
   render();
@@ -136,8 +143,9 @@ function render() {
 
   const shown = current ? all.filter(r => r.category.id === current) : all;
   const fixed = all.filter(r => r.corrected).length;
+  const at = (st) => ar.format(all.filter(r => r.stage === st).length);
   $("line").textContent = all.length
-    ? `عدد البلاغات: ${ar.format(all.length)}. صحّح المواطنون نوع ${ar.format(fixed)} منها بعد ما صنّفها النظام.`
+    ? `عدد البلاغات: ${ar.format(all.length)}. جديدة: ${at("received")}، عند الفريق الميداني: ${at("field")}، انحلّت: ${at("resolved")}. صحّح المواطنون نوع ${ar.format(fixed)} منها بعد ما صنّفها النظام.`
     : "";
 
   if (!shown.length) { $("list").innerHTML = `<p class="empty">ما فيه بلاغات هنا للحين. أول ما يرسل مواطن بلاغ بيطلع لك.</p>`; return; }
@@ -148,7 +156,8 @@ function render() {
       <div class="no">${trackingText(r.tracking_no)}</div>
       <p class="text">${esc(r.summary)}</p>
       ${r.has_photo ? `<a href="/api/reports/${r.id}/photo" target="_blank" rel="noopener"><img class="ph" src="/api/reports/${r.id}/photo" alt="صورة البلاغ"></a>` : ""}
-      ${r.input_type === "voice" ? `<p class="said">بصوت المواطن: «${esc(r.transcript)}»</p>` : ""}
+      ${r.has_audio ? `<div class="voice"><span>صوت المواطن</span><audio controls preload="none" src="/api/reports/${r.id}/audio"></audio></div>` : ""}
+      ${r.input_type === "voice" ? `<details class="said"><summary>التفريغ الآلي</summary><p>${esc(r.transcript)}</p></details>` : ""}
       <div class="meta">
         <span>${esc(r.municipality.name)}</span>
         <span>${ago(r.submitted_at)}</span>
@@ -158,10 +167,26 @@ function render() {
         ${r.lang === "en" ? `<span class="tag">قدّمه بالإنجليزية</span>` : ""}
         ${r.input_type === "photo" ? `<span class="tag">بلاغ بالصورة بس</span>` : ""}
         ${r.category.owner === "external" ? `<span class="tag ext">يُحوَّل إلى ${esc(r.category.external_owner)}</span>` : ""}
-        ${r.has_audio ? `<audio controls preload="none" src="/api/reports/${r.id}/audio"></audio>` : ""}
+      </div>
+      <div class="stages" role="group" aria-label="مرحلة البلاغ">
+        ${STAGES.map(s => `<button data-stage="${s.id}" data-rid="${r.id}" aria-pressed="${r.stage === s.id}">${s.name}</button>`).join("")}
       </div>
     </article>`).join("");
 }
+
+// The citizen sees the same three steps on their phone
+const STAGES = [{ id: "received", name: "وصل البلاغ" }, { id: "field", name: "عند الفريق الميداني" }, { id: "resolved", name: "انحلّت" }];
+$("list").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-stage]");
+  if (!b) return;
+  const res = await fetch(`/api/reports/${b.dataset.rid}/stage`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage: b.dataset.stage }),
+  });
+  if (!res.ok) return;
+  const updated = await res.json();
+  all = all.map(r => r.id === updated.id ? updated : r);
+  render();
+});
 
 init();
 </script>

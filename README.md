@@ -1,5 +1,7 @@
 # الحي يحييك
 
+Live app: https://rahafaba-alhay-app.hf.space/ · Municipality screen: https://rahafaba-alhay-app.hf.space/staff.html
+
 Citizens report municipal problems by voice in their own dialect, in English, or with a photo. The system transcribes the note, picks the report category, routes it to the right sub-municipality from the phone's location, and shows it on the municipality's screen. The citizen confirms or corrects the category before sending, so every correction becomes a labelled example.
 
 ## Run
@@ -21,6 +23,41 @@ People you invite open `/test.html`, give a first name, dialect and age range, a
 Recordings go into a queue that one worker processes in the background, so testers move on without waiting for Whisper. Each one is transcribed, classified and scored against the situation's known category. Test recordings never appear on the municipality screen.
 
 Results are at `/results.html`, with accuracy by dialect, age, classifier and situation, every recording with its audio, and a CSV export. Results and test audio are only served to a browser on the machine running the server, not through a tunnel.
+
+Testers give two separate consents: one, required, for testing; one, optional, for using their recordings to train a Saudi dialect speech-to-text model. `/api/test/admin/training.zip` exports only the second group, without names.
+
+The tester page keeps each recording on the phone until the server confirms it, so closing the page or losing the connection does not lose it; it is sent the next time the link is opened. The server copies the database to `var/backups` every hour and keeps the latest 48 copies.
+
+An evaluation round (`/results.html`, Rounds) sends every recording through the current pipeline again, either reusing the first transcript or running Whisper again. Rounds are compared by accuracy, accuracy per dialect, and which recordings were fixed or broken. Live recordings always go ahead of round jobs in the queue.
+
+Situations are edited at `/scenarios.html` and saved to `data/scenarios.json`. Each recording keeps the category and sentence it was recorded with, so editing a situation never changes earlier scores. A situation with recordings can be hidden but not deleted.
+
+### Recording while the laptop is off
+
+The recording page can run on its own, always on, while the laptop does the transcription later. `app/collect.py` serves only the tester page and saves each recording to a private Hugging Face dataset; nothing is transcribed there. With `ALHAY_DATASET` and `HF_TOKEN` set on the laptop, the server pulls new recordings from the dataset at start and every five minutes, then transcribes and scores them as usual. Situation edits made on the laptop are pushed to the dataset and picked up by the page within five minutes. Removing a tester on the laptop also removes their files from the dataset.
+
+Hosting: the recording page runs as its own Hugging Face Space (`deploy_space.py`). `render.yaml` can run it on Render's free plan instead.
+
+### Citizen screen
+
+The home screen shows the neighbourhood on a map (MapLibre, bundled in `static/vendor`, with the free OpenFreeMap tiles; without internet the map area stays plain). Citizens see the model's clean sentence, never the raw transcript. Before sending they can move the pin, and the report is routed again from the new spot. Sent reports are kept on the phone and listed under "Your reports"; there are no accounts. Arabic wording follows the person's choice of being addressed as a man or a woman, asked once and kept on the phone.
+
+## Deploying the full app
+
+`deploy_app.py` puts the citizen app and the municipality screen on a Docker Hugging Face Space (`space_app/`). It needs `HF_TOKEN` and `ANTHROPIC_API_KEY` in the shell; the key is stored as a Space secret, never in the repository. Reports on the Space are not persistent and are cleared when it restarts.
+
+## Results
+
+23 people from four regions recorded 401 reports of 22 neighbourhood situations, in Najdi, Hijazi, Southern and Northern dialects; half of the recordings are Najdi.
+
+| Measure | Accuracy |
+|---|---|
+| Before tuning | 85% |
+| After adding dialect words and common transcription errors | 96% |
+| 117 new recordings from 9 people not seen during tuning | 94% (95% CI 88 to 97%) |
+| Speakers aged 60 and over | 91% |
+
+Of the 19 remaining errors, 13 had low confidence, so the app asked the citizen to confirm instead of guessing. No change was kept before it was measured on every recording.
 
 ## Configuration
 
@@ -70,7 +107,7 @@ tests/
 
 - Categories are a working set based on common municipal reports, not the full Balady taxonomy.
 - Routing uses the nearest sub-municipality centre point. Real boundaries need the official polygons.
-- Roles and permissions, duplicate merging, the map view and the fine-tuned classifier are the next layers.
+- Roles and permissions, duplicate merging and a speech-to-text model fine-tuned on Saudi dialects are the next steps.
 
 ## Tests
 

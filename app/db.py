@@ -26,7 +26,9 @@ CREATE TABLE IF NOT EXISTS reports (
     input_type TEXT NOT NULL,          -- voice, text, photo
     lang TEXT DEFAULT 'ar',            -- interface language the citizen used
     created_at TEXT NOT NULL,
-    submitted_at TEXT
+    submitted_at TEXT,
+    stage TEXT DEFAULT 'received',     -- received, field, resolved: set by the municipality, shown to the citizen
+    stage_at TEXT
 );
 """
 
@@ -39,21 +41,62 @@ CREATE TABLE IF NOT EXISTS testers (
     dialect TEXT NOT NULL,
     age_range TEXT NOT NULL,
     lang TEXT NOT NULL,
-    consented_at TEXT NOT NULL
+    consented_at TEXT NOT NULL,
+    consent_training INTEGER DEFAULT 0, -- 1 when they also agreed to their voice training a dialect speech model
+    gender TEXT                        -- m or f, from how they asked to be addressed
 );
 CREATE TABLE IF NOT EXISTS test_recordings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tester_id INTEGER NOT NULL REFERENCES testers(id),
     scenario_id INTEGER NOT NULL,
+    scenario_text TEXT,                -- the sentence the tester saw, kept in case the scenario is edited later
+    client_id TEXT,                    -- made by the phone, so a recording sent twice is only kept once
     expected_category TEXT NOT NULL,
     audio_path TEXT NOT NULL,
     report_id INTEGER REFERENCES reports(id),
     status TEXT NOT NULL,              -- queued, done, failed
     error TEXT,
     created_at TEXT NOT NULL,
+    started_at TEXT,
     processed_at TEXT
 );
+CREATE TABLE IF NOT EXISTS deleted_testers (
+    token TEXT PRIMARY KEY,            -- removed at their request; never imported again from the dataset
+    deleted_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS eval_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    label TEXT NOT NULL,
+    retranscribe INTEGER NOT NULL,     -- 1: Whisper hears every recording again; 0: reuse the first transcript
+    classifier TEXT,
+    whisper TEXT,
+    total INTEGER NOT NULL,
+    cancelled INTEGER DEFAULT 0,
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS eval_results (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id INTEGER NOT NULL REFERENCES eval_runs(id),
+    recording_id INTEGER NOT NULL REFERENCES test_recordings(id),
+    status TEXT NOT NULL,              -- queued, done, failed, cancelled
+    transcript TEXT,
+    summary TEXT,
+    predicted_category TEXT,
+    confidence REAL,
+    method TEXT,
+    error TEXT,
+    started_at TEXT,
+    processed_at TEXT,
+    UNIQUE (run_id, recording_id)
+);
 """
+
+# Columns added to the testing tables after the first version, for databases made before them
+TEST_COLUMNS = {
+    "testers": {"consent_training": "INTEGER DEFAULT 0", "gender": "TEXT"},
+    "test_recordings": {"scenario_text": "TEXT", "client_id": "TEXT", "started_at": "TEXT"},
+}
 
 
 def now() -> str:
@@ -68,6 +111,12 @@ class DB:
         self.conn.executescript(SCHEMA)
         self.conn.executescript(TEST_SCHEMA)
         self._add_missing_columns()
+        for table, cols in TEST_COLUMNS.items():
+            have = {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            for col, kind in cols.items():
+                if col not in have:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {kind}")
+        self.conn.commit()
         # The test queue writes from its own thread; one lock keeps writes from overlapping
         self.lock = threading.Lock()
 
@@ -125,57 +174,63 @@ class DB:
 
     # ---- testing mode
 
-    def add_tester(self, token: str, name: str, dialect: str, age_range: str, lang: str) -> int:
+    def write(self, sql: str, args=()) -> int:
         with self.lock:
-            cur = self.conn.execute(
-                "INSERT INTO testers (token, name, dialect, age_range, lang, consented_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (token, name, dialect, age_range, lang, now()),
-            )
+            cur = self.conn.execute(sql, args)
             self.conn.commit()
             return cur.lastrowid
+
+    def rows(self, sql: str, args=()) -> list[dict]:
+        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+
+    def row(self, sql: str, args=()) -> dict | None:
+        r = self.conn.execute(sql, args).fetchone()
+        return dict(r) if r else None
+
+    def add_tester(self, token: str, name: str, dialect: str, age_range: str, lang: str, training: bool = False,
+                   consented_at: str | None = None, gender: str | None = None) -> int:
+        return self.write(
+            "INSERT INTO testers (token, name, dialect, age_range, lang, consented_at, consent_training, gender) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (token, name, dialect, age_range, lang, consented_at or now(), int(training), gender),
+        )
 
     def tester(self, token: str) -> dict | None:
-        row = self.conn.execute("SELECT * FROM testers WHERE token = ?", (token,)).fetchone()
-        return dict(row) if row else None
+        return self.row("SELECT * FROM testers WHERE token = ?", (token,))
 
-    def add_recording(self, tester_id: int, scenario_id: int, expected: str, audio_path: str) -> int:
-        with self.lock:
-            cur = self.conn.execute(
-                "INSERT INTO test_recordings (tester_id, scenario_id, expected_category, audio_path, status, created_at) "
-                "VALUES (?, ?, ?, ?, 'queued', ?)",
-                (tester_id, scenario_id, expected, audio_path, now()),
-            )
-            self.conn.commit()
-            return cur.lastrowid
+    def add_recording(self, tester_id: int, scenario_id: int, expected: str, audio_path: str, scenario_text: str = "",
+                      client_id: str | None = None, created_at: str | None = None) -> int:
+        return self.write(
+            "INSERT INTO test_recordings (tester_id, scenario_id, scenario_text, client_id, expected_category, audio_path, "
+            "status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'queued', ?)",
+            (tester_id, scenario_id, scenario_text, client_id, expected, audio_path, created_at or now()),
+        )
+
+    def start_recording(self, rec_id: int):
+        self.write("UPDATE test_recordings SET started_at = ? WHERE id = ?", (now(), rec_id))
 
     def finish_recording(self, rec_id: int, report_id: int | None, error: str | None = None):
-        with self.lock:
-            self.conn.execute(
-                "UPDATE test_recordings SET report_id = ?, status = ?, error = ?, processed_at = ? WHERE id = ?",
-                (report_id, "failed" if error else "done", error, now(), rec_id),
-            )
-            self.conn.commit()
+        self.write(
+            "UPDATE test_recordings SET report_id = ?, status = ?, error = ?, processed_at = ? WHERE id = ?",
+            (report_id, "failed" if error else "done", error, now(), rec_id),
+        )
 
     def recordings_of(self, tester_id: int) -> list[dict]:
-        rows = self.conn.execute(
-            "SELECT scenario_id, status FROM test_recordings WHERE tester_id = ? ORDER BY id", (tester_id,)
-        ).fetchall()
-        return [dict(r) for r in rows]
+        return self.rows("SELECT scenario_id, status FROM test_recordings WHERE tester_id = ? ORDER BY id", (tester_id,))
 
     def recording(self, rec_id: int) -> dict | None:
-        row = self.conn.execute("SELECT * FROM test_recordings WHERE id = ?", (rec_id,)).fetchone()
-        return dict(row) if row else None
+        return self.row("SELECT * FROM test_recordings WHERE id = ?", (rec_id,))
 
     def test_results(self) -> list[dict]:
-        rows = self.conn.execute(
+        return self.rows(
             """
-            SELECT r.id, r.scenario_id, r.expected_category, r.status, r.error, r.created_at,
-                   t.name, t.dialect, t.age_range, t.lang,
+            SELECT r.id, r.tester_id, r.scenario_id, r.scenario_text, r.expected_category, r.status, r.error,
+                   r.created_at, r.audio_path,
+                   t.name, t.dialect, t.age_range, t.lang, t.consent_training, t.gender,
                    p.transcript, p.summary, p.predicted_category, p.confidence, p.method
             FROM test_recordings r
             JOIN testers t ON t.id = r.tester_id
             LEFT JOIN reports p ON p.id = r.report_id
             ORDER BY r.id DESC
             """
-        ).fetchall()
-        return [dict(r) for r in rows]
+        )

@@ -6,45 +6,48 @@
 <title>الحي يحييك | اختبار</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
 <style>
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  :root { --soft: #F2F4F2; --line: #E1E6E2; --ink: #16211B; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #FFFFFF; }
   main { flex: 1 0 auto; width: 100%; max-width: 34rem; margin: 0 auto; padding: 1.2rem 1.25rem 2rem; }
   .top { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
-  .wordmark { display: inline-block; padding: 0.3rem 1rem 0.4rem; font-weight: 700; font-size: var(--step-0); white-space: nowrap; }
-  .lang-switch { background: var(--sign-white); border: 2px solid var(--asphalt); border-radius: 8px; padding: 0.1rem 0.8rem; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .wordmark { display: inline-block; padding: 6px 16px 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+  .lang-switch { background: var(--soft); border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
   [hidden] { display: none !important; }
-  h1 { font-size: var(--step-2); }
-  .lead { margin: 0.5rem 0 0; color: var(--muted); }
+  h1 { font-size: 30px; font-weight: 800; }
+  .lead { margin: 0.6rem 0 0; }
 
   .field { margin-top: 1.4rem; }
   .field > label, .field > .label { display: block; font-family: var(--sign); font-weight: 700; margin-bottom: 0.4rem; }
-  .field input[type=text] { width: 100%; padding: 0.6rem 0.8rem; border: 2px solid var(--asphalt); border-radius: 8px; background: var(--sign-white); }
+  .field input[type=text] { width: 100%; min-height: 52px; padding: 0.6rem 0.9rem; border: 2px solid var(--line); border-radius: 14px; background: #FFFFFF; }
+  .field input[type=text]:focus { border-color: var(--green); outline: none; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .chips button { padding: 0.45rem 0.9rem; border: 2px solid var(--concrete-deep); border-radius: 8px; background: var(--sign-white); cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .chips button { min-height: 44px; padding: 0.4rem 1rem; border: 2px solid var(--line); border-radius: 12px; background: #FFFFFF; cursor: pointer; font-size: 16px; }
   .chips button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--sign-white); }
-  .consent { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 1.4rem; font-size: var(--step--1); }
+  .consent { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 1.2rem; }
   .consent input { width: 1.2rem; height: 1.2rem; margin-top: 0.3rem; flex: none; }
   .form-error { color: #B3261E; font-size: var(--step--1); margin-top: 0.8rem; min-height: 1.4em; }
 
-  .progress { display: flex; justify-content: space-between; align-items: center; font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
-  .bar { height: 0.7rem; margin-top: 0.4rem; border-radius: 4px; background: var(--asphalt); overflow: hidden; }
+  .progress { display: flex; justify-content: space-between; align-items: center; font-family: var(--sign); }
+  .bar { height: 0.6rem; margin-top: 0.4rem; border-radius: 4px; background: var(--concrete-deep); overflow: hidden; }
   .bar span { display: block; height: 100%; background: var(--green); transition: width 300ms; }
 
-  .scenario { margin-top: 1.4rem; padding: 1.2rem 1.3rem 1.3rem; }
-  .scenario .label { font-size: var(--step--1); font-weight: 500; opacity: 0.85; }
+  .scenario { margin-top: 1.4rem; padding: 1.3rem 1.4rem 1.4rem; border-radius: 22px; }
   .scenario .text { font-size: var(--step-1); font-weight: 700; line-height: 1.5; margin-top: 0.3rem; }
-  .hint { font-size: var(--step--1); color: var(--muted); margin-top: 0.8rem; }
+  .hint { margin-top: 0.8rem; }
 
   .record {
     display: flex; align-items: center; justify-content: center; gap: 0.7rem; width: 100%; margin-top: 1.4rem; padding: 1.2rem;
-    border: 0; border-radius: 14px; cursor: pointer; font-family: var(--sign); font-weight: 700; font-size: var(--step-1);
-    background: var(--green); color: var(--sign-white); box-shadow: inset 0 0 0 5px var(--green), inset 0 0 0 8px var(--sign-white);
+    border: 0; border-radius: 22px; cursor: pointer; font-family: var(--sign); font-weight: 700; font-size: var(--step-1);
+    background: var(--green); color: var(--sign-white);
   }
   .record svg { width: 2rem; height: 2rem; }
-  .record.recording { background: var(--asphalt); box-shadow: inset 0 0 0 5px var(--asphalt), inset 0 0 0 8px var(--marking); }
-  .listening { margin-top: 1.4rem; padding: 2rem 1rem; text-align: center; font-family: var(--sign); font-size: var(--step-1); background: var(--sign-white); border-radius: 14px; }
+  .record.recording { background: var(--asphalt); }
+  .listening { margin-top: 1.4rem; padding: 2rem 1rem; text-align: center; font-family: var(--sign); font-size: var(--step-1); background: var(--soft); border-radius: 22px; }
+  .btn { min-height: 56px; border: 0; border-radius: 16px; padding: 0 28px; font-size: 17px; }
+  .btn.primary { background: var(--green); color: #FFFFFF; }
   .lanes { display: flex; justify-content: center; align-items: center; gap: 7px; height: 3rem; margin-top: 1rem; }
   .lanes span { width: 7px; height: 100%; border-radius: 2px; background: var(--marking); transform: scaleY(0.15); transition: transform 80ms linear; }
   .row-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; }
@@ -53,12 +56,11 @@
   .sent.err { color: #B3261E; }
   footer { flex-shrink: 0; }
 
-  html[lang="en"] { --sign: "Noto Sans", "Segoe UI", Arial, sans-serif; --text: "Noto Sans", "Segoe UI", Arial, sans-serif; }
+  html[lang="en"] { --sign: "IBM Plex Sans Arabic", "Segoe UI", Arial, sans-serif; }
   html[lang="en"] .wordmark, html[lang="en"] .lang-switch { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
 </style>
 </head>
 <body>
-<div class="curb" role="presentation"></div>
 <header class="top">
   <span class="wordmark plate" lang="ar">الحي يحييك</span>
   <button class="lang-switch" id="lang-switch">English</button>
@@ -75,6 +77,10 @@
       <input type="text" id="name" autocomplete="given-name">
     </div>
     <div class="field">
+      <span class="label" data-t="addrLabel"></span>
+      <div class="chips" id="addrs"></div>
+    </div>
+    <div class="field">
       <span class="label" data-t="dialectLabel"></span>
       <div class="chips" id="dialects"></div>
     </div>
@@ -83,6 +89,7 @@
       <div class="chips" id="ages"></div>
     </div>
     <label class="consent"><input type="checkbox" id="consent"><span data-t="consent"></span></label>
+    <label class="consent"><input type="checkbox" id="consent-training"><span data-t="consentTraining"></span></label>
     <p class="form-error" id="form-error" role="alert"></p>
     <button class="btn primary" id="start" data-t="start"></button>
   </section>
@@ -93,7 +100,6 @@
     <div class="bar"><span id="bar" style="width:0"></span></div>
 
     <div class="scenario plate" id="scenario-card">
-      <div class="label" data-t="scenarioLabel"></div>
       <div class="text" id="scenario-text"></div>
     </div>
     <div class="listening" id="listening" hidden><span data-t="listening"></span></div>
@@ -116,35 +122,43 @@
     <p class="lead" id="done-lead"></p>
   </section>
 </main>
-<footer><div class="curb" role="presentation"></div></footer>
 
 <script>
 const T = {
   ar: {
     switchTo: "English",
     introTitle: "ساعدنا نختبر التطبيق",
-    introLead: "بنعرض لك مواقف من الحي، واحد واحد. اقرأ الموقف، وبعدين سجّل كأنك تبلغ البلدية فعلًا، بكلامك ولهجتك. ما يحتاج تقرا الجملة نفسها.",
+    introLead: { m: "بنعرض لك مواقف من الحي، واحد واحد. اقرأ الموقف، وبعدين سجّل كأنك تبلغ البلدية فعلًا، بكلامك ولهجتك. ما يحتاج تقرا الجملة نفسها.",
+                 f: "بنعرض لك مواقف من الحي، واحد واحد. اقرئي الموقف، وبعدين سجّلي كأنك تبلغين البلدية فعلًا، بكلامك ولهجتك. ما يحتاج تقرين الجملة نفسها." },
+    addrLabel: "نخاطبك كـ",
+    addrs: { m: "أخ", f: "أخت" },
     nameLabel: "اسمك الأول",
     dialectLabel: "لهجتك",
     ageLabel: "عمرك",
-    consent: "أوافق إن تسجيلاتي تُستخدم لاختبار التطبيق وتحسينه فقط. تنحفظ عند صاحبة المشروع ولا تُنشر.",
+    consent: "أوافق إن تسجيلاتي تُستخدم لاختبار التطبيق وتحسينه. تنحفظ عند صاحبة المشروع ولا تُنشر، وأقدر أطلب حذفها متى ما بغيت.",
+    consentTraining: "(اختياري) وأوافق بعد إنها تُستخدم لتدريب نموذج يحوّل الكلام باللهجات السعودية إلى نص، بدون اسمي. لو ما وافقت، تُستخدم للاختبار بس.",
     start: "ابدأ",
-    needDetails: "اكتب اسمك واختر لهجتك وعمرك.",
-    needConsent: "لازم توافق قبل ما نبدأ.",
+    needDetails: { m: "اكتب اسمك واختر كيف نخاطبك ولهجتك وعمرك.", f: "اكتبي اسمك واختاري كيف نخاطبك ولهجتك وعمرك." },
+    needConsent: { m: "لازم توافق قبل ما نبدأ.", f: "لازم توافقين قبل ما نبدأ." },
     scenarioLabel: "الموقف",
-    hint: "لما تضغط سجّل، الجملة بتختفي. قل المشكلة بكلامك.",
-    record: "سجّل",
+    hint: { m: "لما تضغط سجّل، الجملة بتختفي. قل المشكلة بكلامك.", f: "لما تضغطين سجّلي، الجملة بتختفي. قولي المشكلة بكلامك." },
+    record: { m: "سجّل", f: "سجّلي" },
     stop: "خلصت",
-    listening: "نسمعك… قل المشكلة بكلامك",
-    skip: "تخطّ هذا الموقف",
+    listening: { m: "نسمعك… قل المشكلة بكلامك", f: "نسمعك… قولي المشكلة بكلامك" },
+    skip: { m: "تخطّ هذا الموقف", f: "تخطّي هذا الموقف" },
     count: (i, n) => `الموقف ${i} من ${n}`,
     sent: "وصل التسجيل",
     sending: "يرسل…",
-    sendFailed: "ما وصل التسجيل. سجّله مرة ثانية.",
-    empty: "التسجيل طلع فاضي. سجّل مرة ثانية.",
-    micDenied: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال وارجع للصفحة.",
+    sendFailed: { m: "ما وصل التسجيل. سجّله مرة ثانية.", f: "ما وصل التسجيل. سجّليه مرة ثانية." },
+    waiting: (n, g) => {
+      const keep = g === "f" ? "خلّي" : "خل";
+      return n === 1 ? `باقي تسجيل واحد ما وصل. ${keep} الصفحة مفتوحة، بيرسل لحاله أول ما يرجع النت.` : `باقي ${n} تسجيلات ما وصلت. ${keep} الصفحة مفتوحة، بترسل لحالها أول ما يرجع النت.`;
+    },
+    leaving: { m: "فيه تسجيل للحين يرسل. لو سكرت الصفحة بيرسل أول ما تفتح الرابط مرة ثانية.", f: "فيه تسجيل للحين يرسل. لو سكرتي الصفحة بيرسل أول ما تفتحين الرابط مرة ثانية." },
+    empty: { m: "التسجيل طلع فاضي. سجّل مرة ثانية.", f: "التسجيل طلع فاضي. سجّلي مرة ثانية." },
+    micDenied: { m: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال وارجع للصفحة.", f: "الجوال ما سمح لنا نسمع صوتك. اسمحي له من إعدادات الجوال وارجعي للصفحة." },
     doneTitle: "شكرًا لك",
-    doneLead: (n) => `سجّلت ${n} موقف. هذا يساعدنا نعرف وين يفهم التطبيق اللهجة ووين يغلط.`,
+    doneLead: (n, g) => `${g === "f" ? "سجّلتي" : "سجّلت"} ${n} موقف. هذا يساعدنا نعرف وين يفهم التطبيق اللهجة ووين يغلط.`,
     dialects: { "نجدي": "نجدي", "حجازي": "حجازي", "جنوبي": "جنوبي", "شمالي": "شمالي", "شرقي": "شرقي", "أخرى": "أخرى" },
     ages: { "أقل من 25": "أقل من 25", "25 إلى 44": "25 إلى 44", "45 إلى 59": "45 إلى 59", "60 وفوق": "60 وفوق" },
   },
@@ -155,9 +169,12 @@ const T = {
     nameLabel: "Your first name",
     dialectLabel: "Your dialect",
     ageLabel: "Your age",
-    consent: "I agree that my recordings are used only to test and improve this app. They stay with the project owner and are not published.",
+    addrLabel: "You are",
+    addrs: { m: "A man", f: "A woman" },
+    consent: "I agree that my recordings are used to test and improve this app. They stay with the project owner, are not published, and I can ask for them to be deleted at any time.",
+    consentTraining: "(Optional) I also agree that they are used, without my name, to train a model that turns Saudi dialect speech into text. If I don't tick this, they are used for testing only.",
     start: "Start",
-    needDetails: "Write your name and choose your dialect and age.",
+    needDetails: "Write your name and choose the options above.",
     needConsent: "Please agree before we start.",
     scenarioLabel: "Situation",
     hint: "When you press Record, the sentence disappears. Describe the problem in your own words.",
@@ -169,6 +186,8 @@ const T = {
     sent: "Recording received",
     sending: "Sending…",
     sendFailed: "The recording didn't arrive. Please record it again.",
+    waiting: (n) => n === 1 ? "One recording hasn't arrived yet. Keep this page open; it will send by itself once you're back online." : `${n} recordings haven't arrived yet. Keep this page open; they will send by themselves once you're back online.`,
+    leaving: "A recording is still sending. If you close the page, it will send next time you open the link.",
     empty: "The recording came out empty. Please record it again.",
     micDenied: "Your phone didn't allow us to hear you. Allow the microphone in your phone settings and come back.",
     doneTitle: "Thank you",
@@ -183,11 +202,12 @@ const stages = ["s-intro", "s-scenario", "s-done"];
 const show = (id) => stages.forEach(s => $(s).hidden = s !== id);
 
 let lang = new URLSearchParams(location.search).get("lang") === "en" ? "en" : "ar";
-const t = (k) => T[lang][k];
+let addr = load("alhay_addr");
+const g = () => addr === "f" ? "f" : "m";
+const t = (k) => { const v = T[lang][k]; return v && typeof v === "object" && ("m" in v) && ("f" in v) && Object.keys(v).length === 2 ? v[g()] : v; };
 let options = null, dialect = null, age = null;
 let token = null, scenarios = [], order = [], pos = 0, sentCount = 0;
 let recorder = null, chunks = [], stream = null, audioCtx = null, frame = null;
-let uploads = Promise.resolve();
 
 function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -206,6 +226,7 @@ function renderChips() {
     box.innerHTML = list.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === current}">${map[v]}</button>`).join("");
     box.querySelectorAll("button").forEach(b => b.onclick = () => { set(b.dataset.v); renderChips(); });
   };
+  chip($("addrs"), ["m", "f"], T[lang].addrs, addr, v => { addr = v; store("alhay_addr", v); applyLang(); });
   chip($("dialects"), options.dialects, t("dialects"), dialect, v => dialect = v);
   chip($("ages"), options.age_ranges, t("ages"), age, v => age = v);
 }
@@ -217,12 +238,12 @@ $("lang-switch").onclick = () => {
 
 $("start").onclick = async () => {
   const name = $("name").value.trim();
-  if (!name || !dialect || !age) return $("form-error").textContent = t("needDetails");
+  if (!name || !addr || !dialect || !age) return $("form-error").textContent = t("needDetails");
   if (!$("consent").checked) return $("form-error").textContent = t("needConsent");
   $("form-error").textContent = "";
   const res = await fetch("/api/test/testers", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, dialect, age_range: age, lang, consent: true }),
+    body: JSON.stringify({ name, gender: addr, dialect, age_range: age, lang, consent: true, consent_training: $("consent-training").checked }),
   });
   if (!res.ok) return $("form-error").textContent = t("needDetails");
   token = (await res.json()).token;
@@ -233,8 +254,11 @@ $("start").onclick = async () => {
 
 async function begin(recorded) {
   scenarios = await (await fetch(`/api/test/scenarios?lang=${lang}`)).json();
-  order = scenarios.filter(s => !recorded.includes(s.id));
+  // Recordings still waiting on the phone count as done; they are sent in the background
+  const waiting = (await outbox.all()).map(i => i.scenario_id);
+  order = scenarios.filter(s => !recorded.includes(s.id) && !waiting.includes(s.id));
   sentCount = recorded.length;
+  flush();
   pos = 0;
   if (!order.length) return finish();
   show("s-scenario");
@@ -262,11 +286,17 @@ function next() {
 }
 
 async function finish() {
-  await uploads;
-  // A failed upload puts its situation back in the list, so check again before saying thank you
-  if (pos < order.length) { show("s-scenario"); return renderScenario(); }
+  // A refused upload puts its situation back in the list, so check again before saying thank you
+  if (pos < order.length) { waitingToFinish = false; show("s-scenario"); return renderScenario(); }
   show("s-done");
-  $("done-lead").textContent = t("doneLead")(sentCount);
+  const left = (await outbox.all()).length;
+  waitingToFinish = left > 0;
+  if (left) {
+    $("done-lead").textContent = t("waiting")(left, g());
+    if (!sending) later(1000);
+    return;
+  }
+  $("done-lead").textContent = t("doneLead")(sentCount, g());
   store("alhay_tester", null);
 }
 
@@ -336,28 +366,92 @@ $("record").onclick = async () => {
   startMeter();
 };
 
-// Uploads run one after another in the background, so the person can move straight on
-function upload(scenarioId, blob) {
-  $("sent").className = "sent"; $("sent").textContent = t("sending");
-  uploads = uploads.then(async () => {
-    const fd = new FormData();
-    fd.append("token", token);
-    fd.append("scenario_id", scenarioId);
-    fd.append("audio", blob, "note.webm");
+// Every recording is kept on the phone until the server confirms it, so closing the page or losing the
+// connection never loses one. Whatever is left is sent the next time the link is opened.
+const outbox = {
+  db: null,
+  mem: new Map(),
+  async open() {
     try {
-      const res = await fetch("/api/test/recordings", { method: "POST", body: fd });
-      if (!res.ok) throw new Error();
-      sentCount++;
-      $("sent").className = "sent"; $("sent").textContent = t("sent");
-    } catch {
-      // Put the scenario back at the end so it can be recorded again
-      order.push(scenarios.find(s => s.id === scenarioId));
-      $("sent").className = "sent err"; $("sent").textContent = t("sendFailed");
-    }
-  });
+      this.db = await new Promise((ok, fail) => {
+        const req = indexedDB.open("alhay_test", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("outbox", { keyPath: "client_id" });
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => fail(req.error);
+      });
+    } catch { this.db = null; }
+  },
+  tx(mode, fn) {
+    return new Promise((ok, fail) => {
+      const tx = this.db.transaction("outbox", mode);
+      const out = fn(tx.objectStore("outbox"));
+      tx.oncomplete = () => ok(out && out.result);
+      tx.onerror = () => fail(tx.error);
+    });
+  },
+  async put(item) { this.mem.set(item.client_id, item); if (this.db) try { await this.tx("readwrite", s => s.put(item)); } catch {} },
+  async remove(id) { this.mem.delete(id); if (this.db) try { await this.tx("readwrite", s => s.delete(id)); } catch {} },
+  async all() {
+    if (this.db) try { (await this.tx("readonly", s => s.getAll())).forEach(i => this.mem.set(i.client_id, i)); } catch {}
+    return [...this.mem.values()].filter(i => i.token === token);
+  },
+};
+let sending = false, retry = null;
+function later(ms) { clearTimeout(retry); retry = setTimeout(flush, ms); }
+
+function newId() {
+  return (crypto.randomUUID && crypto.randomUUID()) || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+async function upload(scenarioId, blob) {
+  $("sent").className = "sent"; $("sent").textContent = t("sending");
+  await outbox.put({ client_id: newId(), token, scenario_id: scenarioId, blob, type: blob.type });
+  flush();
+}
+
+// Sends what is waiting, one at a time. A network failure leaves the recording in the outbox to try again;
+// a refusal from the server (for example an empty file) means it has to be recorded again.
+async function flush() {
+  if (sending) return;
+  sending = true;
+  try {
+    for (const item of await outbox.all()) {
+      const fd = new FormData();
+      fd.append("token", item.token);
+      fd.append("scenario_id", item.scenario_id);
+      fd.append("client_id", item.client_id);
+      fd.append("audio", new Blob([item.blob], { type: item.type || "audio/webm" }), "note.webm");
+      let res;
+      try { res = await fetch("/api/test/recordings", { method: "POST", body: fd }); }
+      catch { break; }
+      if (res.ok) {
+        await outbox.remove(item.client_id);
+        sentCount++;
+        $("sent").className = "sent"; $("sent").textContent = t("sent");
+      } else if (res.status >= 400 && res.status < 500) {
+        await outbox.remove(item.client_id);
+        const s = scenarios.find(x => x.id === item.scenario_id);
+        if (s && !order.slice(pos).includes(s)) order.push(s);
+        $("sent").className = "sent err"; $("sent").textContent = t("sendFailed");
+      } else break;
+    }
+  } finally {
+    sending = false;
+  }
+  const left = (await outbox.all()).length;
+  if (left) later(5000);
+  if (!$("s-done").hidden || waitingToFinish) finish();
+  return left;
+}
+
+let waitingToFinish = false;
+window.addEventListener("online", () => flush());
+window.addEventListener("beforeunload", (e) => {
+  if (outbox.mem.size || (recorder && recorder.state === "recording")) { e.preventDefault(); e.returnValue = t("leaving"); }
+});
+
 async function init() {
+  await outbox.open();
   options = await (await fetch("/api/test/options")).json();
   applyLang();
   // Coming back: carry on from the first situation not yet recorded
@@ -366,7 +460,7 @@ async function init() {
     const res = await fetch(`/api/test/testers/${encodeURIComponent(token)}`);
     if (res.ok) {
       const p = await res.json();
-      lang = p.lang; applyLang();
+      lang = p.lang; if (p.gender) addr = p.gender; applyLang();
       history.replaceState(null, "", `?t=${token}`);
       return begin(p.recorded);
     }

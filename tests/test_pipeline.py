@@ -1,4 +1,5 @@
 import os
+import time
 
 os.environ["ALHAY_NO_AUTOAPP"] = "1"
 
@@ -395,3 +396,346 @@ def test_unsubmitted_report_audio_not_public(client):
     assert client.get(f"/api/reports/{d['id']}/audio", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 404
     client.post(f"/api/reports/{d['id']}/confirm", json={"category_id": d["category"]["id"]})
     assert client.get(f"/api/reports/{d['id']}/audio", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 200
+
+
+# ---- consent, rounds, monitoring, scenario editing
+
+import io
+import json
+import shutil
+import sqlite3
+import threading
+import zipfile
+from pathlib import Path
+
+from app.taxonomy import DATA_DIR
+
+
+def _app(tmp_path, transcriber=None, classifier=None):
+    scen = tmp_path / "scenarios.json"
+    if not scen.exists():
+        shutil.copy(DATA_DIR / "scenarios.json", scen)
+    return TestClient(create_app(db_path=tmp_path / "t.db", transcriber=transcriber or FixedTranscriber("الماصوره تخرخر مويه"),
+                                 classifier=classifier or KeywordClassifier(), scenarios_path=scen))
+
+
+def _record(c, token, scenario_id):
+    r = c.post("/api/test/recordings", data={"token": token, "scenario_id": str(scenario_id)},
+               files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
+    assert r.status_code == 200
+    return r.json()["id"]
+
+
+def test_training_consent_is_optional_and_stored(tmp_path):
+    c = _app(tmp_path)
+    base = {"name": "سارة", "dialect": "حجازي", "age_range": "25 إلى 44", "consent": True}
+    a = c.post("/api/test/testers", json=base).json()["token"]
+    b = c.post("/api/test/testers", json=base | {"consent_training": True}).json()["token"]
+    _record(c, a, 7)
+    _record(c, b, 7)
+    c.app.state.test_jobs.join()
+    testers = {t["consent_training"] for t in c.get("/api/test/results").json()["testers"]}
+    assert testers == {True, False}
+    assert "consent_training" in c.get("/api/test/results.csv").text.splitlines()[0]
+
+    z = zipfile.ZipFile(io.BytesIO(c.get("/api/test/admin/training.zip").content))
+    audio = [n for n in z.namelist() if n.startswith("audio/")]
+    assert len(audio) == 1  # only the person who agreed to training
+    assert "سارة" not in z.read("manifest.csv").decode("utf-8")
+
+
+def test_old_testers_table_gets_new_columns(tmp_path):
+    con = sqlite3.connect(tmp_path / "t.db")
+    con.executescript("""
+        CREATE TABLE testers (id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
+            dialect TEXT NOT NULL, age_range TEXT NOT NULL, lang TEXT NOT NULL, consented_at TEXT NOT NULL);
+        CREATE TABLE test_recordings (id INTEGER PRIMARY KEY AUTOINCREMENT, tester_id INTEGER NOT NULL,
+            scenario_id INTEGER NOT NULL, expected_category TEXT NOT NULL, audio_path TEXT NOT NULL,
+            report_id INTEGER, status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL, processed_at TEXT);
+        INSERT INTO testers (token, name, dialect, age_range, lang, consented_at) VALUES ('old', 'x', 'نجدي', '60 وفوق', 'ar', '2026-11-23');
+    """)
+    con.commit(); con.close()
+    c = _app(tmp_path)
+    assert c.get("/api/test/testers/old").status_code == 200
+    assert c.get("/api/test/results").json()["testers"][0]["consent_training"] is False
+
+
+def test_round_reuses_transcripts_and_compares(tmp_path):
+    c = _app(tmp_path, transcriber=FixedTranscriber("الحاويه مليانه"))
+    token = _tester(c)
+    _record(c, token, 7)   # water leak, but the transcript says waste: wrong
+    _record(c, token, 4)   # waste: right
+    c.app.state.test_jobs.join()
+
+    run = c.post("/api/test/runs", json={"label": "قبل"}).json()
+    assert run["total"] == 2
+    c.app.state.test_jobs.join()
+    runs = c.get("/api/test/runs").json()["runs"]
+    assert runs[0]["id"] == "live" and runs[0]["accuracy"] == 0.5
+    assert runs[1]["label"] == "قبل" and runs[1]["accuracy"] == 0.5 and runs[1]["finished_at"]
+    assert runs[1]["vs_previous"] == {"compared": 2, "fixed": 0, "broken": 0}
+
+    cmp = c.get("/api/test/compare", params={"a": "live", "b": str(run["id"])}).json()
+    assert cmp["rows"] == [] and cmp["confusion_a"][0]["expected"] == "water_leak"
+
+
+def test_round_with_new_classifier_shows_fixed_and_broken(tmp_path):
+    from app.classify import Classification
+
+    class Always:
+        name = "always"
+        def __init__(self, cat):
+            self.cat = cat
+        def classify(self, text, image=None, media_type=None):
+            return Classification(self.cat, 0.9, text, self.name)
+
+    c = _app(tmp_path, classifier=Always("waste"))
+    token = _tester(c)
+    _record(c, token, 7)   # expected water_leak
+    _record(c, token, 4)   # expected waste
+    c.app.state.test_jobs.join()
+
+    # Same database, server restarted with another classifier
+    c2 = _app(tmp_path, classifier=Always("water_leak"))
+    run = c2.post("/api/test/runs", json={"retranscribe": True}).json()
+    c2.app.state.test_jobs.join()
+    r = c2.get("/api/test/runs").json()["runs"][-1]
+    assert r["label"] == "الجولة 1" and r["retranscribe"] is True
+    assert r["vs_previous"] == {"compared": 2, "fixed": 1, "broken": 1}
+    cmp = c2.get("/api/test/compare", params={"a": "live", "b": str(run["id"])}).json()
+    assert len(cmp["rows"]) == 2
+
+
+def test_live_recordings_go_before_round_jobs(tmp_path):
+    gate = threading.Event()
+    heard = []
+
+    class Slow:
+        def transcribe(self, path, language="ar"):
+            gate.wait(5)
+            heard.append(path.name)
+            return "الحاويه مليانه"
+
+    c = _app(tmp_path, transcriber=Slow())
+    token = _tester(c)
+    _record(c, token, 4)
+    gate.set(); c.app.state.test_jobs.join(); gate.clear()
+    heard.clear()
+
+    c.post("/api/test/runs", json={"retranscribe": True})  # one round job, blocked on the gate
+    for _ in range(3):
+        c.post("/api/test/runs", json={"retranscribe": True})
+    late = _record(c, token, 5)
+    q = c.get("/api/test/results").json()["queue"]
+    assert q["live"] == 1 and q["rounds"] >= 3
+    gate.set(); c.app.state.test_jobs.join()
+    # the first round job was already running; the live recording comes straight after it
+    rec = sqlite3.connect(tmp_path / "t.db").execute("SELECT audio_path FROM test_recordings WHERE id = ?", (late,)).fetchone()[0]
+    assert heard[1] == Path(rec).name
+
+
+def test_scenario_edits_keep_old_scoring(tmp_path):
+    c = _app(tmp_path)
+    token = _tester(c)
+    _record(c, token, 7)
+    c.app.state.test_jobs.join()
+    s7 = next(s for s in c.get("/api/test/admin/scenarios").json()["scenarios"] if s["id"] == 7)
+    assert s7["recordings"] == 1
+
+    r = c.put("/api/test/admin/scenarios/7", json={"category_id": "waste", "ar": "جملة جديدة", "en": "", "active": True})
+    assert r.status_code == 200
+    row = c.get("/api/test/results").json()["rows"][0]
+    assert row["expected_category"] == "water_leak" and "الماسورة" in row["scenario_text"]
+    saved = json.loads((tmp_path / "scenarios.json").read_text(encoding="utf-8"))
+    assert next(s for s in saved if s["id"] == 7)["ar"] == "جملة جديدة"
+
+    # hide one, add one; testers only see active ones
+    c.put("/api/test/admin/scenarios/1", json={"category_id": "road_damage", "ar": "حفرة", "active": False})
+    new = c.post("/api/test/admin/scenarios", json={"category_id": "parks", "ar": "الحديقة مقفلة"}).json()["id"]
+    ids = [s["id"] for s in c.get("/api/test/scenarios").json()]
+    assert 1 not in ids and new in ids and new == 23
+
+    # a scenario with recordings can be hidden but not deleted
+    assert c.delete("/api/test/admin/scenarios/7").status_code == 409
+    assert c.delete(f"/api/test/admin/scenarios/{new}").status_code == 200
+    assert c.post("/api/test/admin/scenarios", json={"category_id": "nope", "ar": "x"}).status_code == 422
+
+
+def test_admin_pages_are_local_only(tmp_path):
+    c = _app(tmp_path)
+    tunnel = {"cf-connecting-ip": "1.2.3.4"}
+    assert c.get("/api/test/admin/scenarios", headers=tunnel).status_code == 404
+    assert c.put("/api/test/admin/scenarios/1", json={"category_id": "waste", "ar": "x"}, headers=tunnel).status_code == 404
+    assert c.post("/api/test/runs", json={}, headers=tunnel).status_code == 404
+    assert c.get("/api/test/runs", headers=tunnel).status_code == 404
+    assert c.get("/api/test/admin/training.zip", headers=tunnel).status_code == 404
+    assert c.delete("/api/test/admin/testers/1", headers=tunnel).status_code == 404
+
+
+def test_tester_can_be_removed_with_their_audio(tmp_path):
+    c = _app(tmp_path)
+    token = _tester(c)
+    _record(c, token, 7)
+    c.app.state.test_jobs.join()
+    c.post("/api/test/runs", json={})
+    c.app.state.test_jobs.join()
+    files = list((tmp_path / "audio").glob("test_*"))
+    assert len(files) == 1
+    tid = c.get("/api/test/results").json()["testers"][0]["id"]
+    assert c.put(f"/api/test/admin/testers/{tid}/consent", json={"consent_training": True}).status_code == 200
+    assert c.delete(f"/api/test/admin/testers/{tid}").json() == {"deleted": 1}
+    assert not files[0].exists()
+    res = c.get("/api/test/results").json()
+    assert res["rows"] == [] and res["testers"] == []
+    assert c.get(f"/api/test/testers/{token}").status_code == 404
+
+
+def test_monitor_shows_progress_and_timing(tmp_path):
+    c = _app(tmp_path)
+    token = _tester(c)
+    for sid in (7, 8, 4):
+        _record(c, token, sid)
+    c.app.state.test_jobs.join()
+    res = c.get("/api/test/results").json()
+    t = res["testers"][0]
+    assert t["recorded"] == 3 and t["of"] == 22 and t["last"]
+    assert res["queue"]["live"] == 0 and res["queue"]["avg_seconds"] is not None
+    assert res["confusion"][0] == res["confusion"][0] | {"expected": "waste", "predicted": "water_leak", "count": 1}
+
+
+def test_backup_copies_the_database(tmp_path):
+    c = _app(tmp_path)
+    token = _tester(c)
+    _record(c, token, 7)
+    c.app.state.test_jobs.join()
+    name = c.post("/api/test/admin/backup").json()["file"]
+    copy = sqlite3.connect(tmp_path / "backups" / name)
+    assert copy.execute("SELECT COUNT(*) FROM test_recordings").fetchone()[0] == 1
+    assert c.get("/api/test/results").json()["last_backup"]
+    assert c.post("/api/test/admin/backup", headers={"cf-connecting-ip": "1.2.3.4"}).status_code == 404
+
+
+def test_resent_recording_is_kept_once(tmp_path):
+    c = _app(tmp_path)
+    token = _tester(c)
+    send = lambda: c.post("/api/test/recordings", data={"token": token, "scenario_id": "7", "client_id": "abc"},
+                          files={"audio": ("n.webm", b"x" * 5000, "audio/webm")}).json()
+    first, again = send(), send()
+    assert again["id"] == first["id"] and again["duplicate"]
+    c.app.state.test_jobs.join()
+    assert len(c.get("/api/test/results").json()["rows"]) == 1
+
+
+# ---- always-on page and syncing
+
+from app.cloud import FolderRemote
+from app.collect import create_collector
+
+
+def test_recordings_made_while_laptop_is_off_arrive_later(tmp_path, monkeypatch):
+    monkeypatch.setenv("ALHAY_NO_SYNC_LOOP", "1")
+    remote = FolderRemote(tmp_path / "dataset")
+    space = TestClient(create_collector(tmp_path / "space", remote))
+    assert space.get("/").status_code == 200 and "ساعدنا" in space.get("/test.html").text
+    assert len(space.get("/api/test/scenarios").json()) == 22
+
+    token = space.post("/api/test/testers", json={"name": "خالي", "dialect": "شمالي", "age_range": "60 وفوق",
+                                                  "consent": True, "consent_training": True, "gender": "m"}).json()["token"]
+    for sid, cid in ((7, "a1"), (4, "a2")):
+        r = space.post("/api/test/recordings", data={"token": token, "scenario_id": str(sid), "client_id": cid},
+                       files={"audio": ("n.webm", b"x" * 5000, "audio/webm")})
+        assert r.status_code == 200
+    again = space.post("/api/test/recordings", data={"token": token, "scenario_id": "7", "client_id": "a1"},
+                       files={"audio": ("n.webm", b"x" * 5000, "audio/webm")}).json()
+    assert again["duplicate"]
+    assert space.get(f"/api/test/testers/{token}").json()["recorded"] == [4, 7]
+
+    for _ in range(100):  # the uploader works in the background
+        if not space.app.state.pending and (tmp_path / "dataset" / "recordings" / "a2.json").exists():
+            break
+        time.sleep(0.1)
+    assert (tmp_path / "dataset" / "recordings" / "a1.webm").exists()
+
+    # the Space restarts: it remembers who recorded what from the dataset
+    space2 = TestClient(create_collector(tmp_path / "space2", remote))
+    assert space2.get(f"/api/test/testers/{token}").json()["recorded"] == [4, 7]
+
+    # the laptop comes on and pulls them in
+    (tmp_path / "laptop").mkdir()
+    shutil.copy(DATA_DIR / "scenarios.json", tmp_path / "laptop" / "scenarios.json")
+    laptop = TestClient(create_app(db_path=tmp_path / "laptop" / "t.db", transcriber=FixedTranscriber("الماصوره تخرخر مويه"),
+                                   classifier=KeywordClassifier(), scenarios_path=tmp_path / "laptop" / "scenarios.json",
+                                   remote=remote))
+    assert laptop.post("/api/test/admin/sync").json()["imported"] == 2
+    assert laptop.post("/api/test/admin/sync").json()["imported"] == 0
+    laptop.app.state.test_jobs.join()
+    res = laptop.get("/api/test/results").json()
+    assert len(res["rows"]) == 2 and res["testers"][0]["consent_training"] is True
+    assert res["testers"][0]["gender"] == "m" and res["by_gender"][0]["group"] == "رجال"
+    assert res["sync"]["error"] is None and res["sync"]["imported"] == 2
+
+    # an edited situation reaches the Space
+    laptop.put("/api/test/admin/scenarios/1", json={"category_id": "road_damage", "ar": "حفرة", "active": False})
+    for _ in range(50):
+        if json.loads((tmp_path / "dataset" / "scenarios.json").read_text(encoding="utf-8"))[0].get("active") is False:
+            break
+        time.sleep(0.1)
+    space3 = TestClient(create_collector(tmp_path / "space3", remote))
+    assert 1 not in [s["id"] for s in space3.get("/api/test/scenarios").json()]
+
+    # removing the person deletes them from the dataset too, and they are not pulled back in
+    laptop.delete(f"/api/test/admin/testers/{res['testers'][0]['id']}")
+    for _ in range(50):
+        if not (tmp_path / "dataset" / "recordings" / "a1.webm").exists():
+            break
+        time.sleep(0.1)
+    assert not list((tmp_path / "dataset" / "recordings").iterdir())
+    assert not (tmp_path / "dataset" / "testers" / f"{token}.json").exists()
+    laptop.post("/api/test/admin/sync")
+    assert laptop.get("/api/test/results").json()["rows"] == []
+
+
+def test_citizen_can_move_the_pin_before_sending(client):
+    d = client.post("/api/reports/draft", data={"text": "عمود النور طافي", "lat": "24.69", "lng": "46.68"}).json()
+    first = d["municipality"]["id"]
+    # far north of Riyadh: routed to a different place, or the Amana
+    sent = client.post(f"/api/reports/{d['id']}/confirm", json={"category_id": d["category"]["id"], "lat": 24.95, "lng": 46.70}).json()
+    assert sent["lat"] == 24.95 and sent["municipality"]["id"] != first
+
+
+def test_gender_is_optional_and_grouped(tmp_path):
+    c = _app(tmp_path)
+    base = {"name": "x", "dialect": "نجدي", "age_range": "60 وفوق", "consent": True}
+    a = c.post("/api/test/testers", json=base | {"gender": "f"}).json()["token"]
+    b = c.post("/api/test/testers", json=base | {"gender": "nonsense"}).json()["token"]
+    assert c.get(f"/api/test/testers/{a}").json()["gender"] == "f"
+    assert c.get(f"/api/test/testers/{b}").json()["gender"] is None
+    _record(c, a, 7); _record(c, b, 7)
+    c.app.state.test_jobs.join()
+    groups = {g["group"] for g in c.get("/api/test/results").json()["by_gender"]}
+    assert groups == {"نساء", "ما حدد"}
+
+
+def test_municipality_moves_report_and_citizen_sees_it(client):
+    d = client.post("/api/reports/draft", data={"text": "عمود النور طافي"}).json()
+    sent = client.post(f"/api/reports/{d['id']}/confirm", json={"category_id": d["category"]["id"]}).json()
+    assert sent["stage"] == "received"
+    ref = f"{sent['id']}:{sent['tracking_no']}"
+    assert client.get("/api/reports/stages", params={"refs": ref}).json()[str(sent["id"])]["stage"] == "received"
+    assert client.post(f"/api/reports/{sent['id']}/stage", json={"stage": "field"}).json()["stage"] == "field"
+    assert client.get("/api/reports/stages", params={"refs": ref}).json()[str(sent["id"])]["stage"] == "field"
+    # a wrong tracking number reveals nothing
+    assert client.get("/api/reports/stages", params={"refs": f"{sent['id']}:000000"}).json() == {}
+    assert client.post(f"/api/reports/{sent['id']}/stage", json={"stage": "nope"}).status_code == 422
+    # drafts can't be moved
+    d2 = client.post("/api/reports/draft", data={"text": "حفرة"}).json()
+    assert client.post(f"/api/reports/{d2['id']}/stage", json={"stage": "field"}).status_code == 404
+
+
+def test_app_is_installable(client):
+    m = client.get("/manifest.webmanifest")
+    assert m.status_code == 200 and "manifest+json" in m.headers["content-type"]
+    assert m.json()["display"] == "standalone"
+    sw = client.get("/sw.js")
+    assert "javascript" in sw.headers["content-type"]
+    assert client.get("/icons/icon-512.png").status_code == 200

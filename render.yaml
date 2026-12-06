@@ -1,0 +1,19 @@
+# The always-on recording page on Render's free plan.
+# Render: New > Blueprint > pick this repository, then fill in HF_TOKEN and ALHAY_DATASET when asked.
+services:
+  - type: web
+    name: alhay-yehyeek
+    runtime: python
+    plan: free
+    buildCommand: pip install -r space/requirements.txt
+    startCommand: uvicorn app.collect:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/collect/status
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: ALHAY_DATA
+        value: /tmp/alhay
+      - key: ALHAY_DATASET
+        sync: false
+      - key: HF_TOKEN
+        sync: false

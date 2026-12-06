@@ -6,224 +6,221 @@
 <title>الحي يحييك | بلّغ بلديتك بصوتك</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700;900&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#006C35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الحي يحييك">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="base.css">
 <style>
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
-  main { flex: 1 0 auto; width: 100%; }
-
-  .top {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem 1rem;
-    width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1.25rem 0;
-  }
-  /* الاسم على لوحة شارع */
-  .wordmark { display: inline-block; padding: 0.3rem 1rem 0.4rem; font-weight: 700; font-size: var(--step-0); white-space: nowrap; }
-  .top-links { display: flex; gap: 1rem; align-items: center; white-space: nowrap; }
-  .top a { font-family: var(--sign); font-size: var(--step--1); color: var(--ink); }
-  .lang-switch { background: var(--sign-white); border: 2px solid var(--asphalt); border-radius: 8px; padding: 0.1rem 0.8rem; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
-
-  .wall { width: 100%; max-width: 34rem; margin: 0 auto; padding: 1.2rem 1.25rem 2rem; }
-  .wall h1 { font-size: var(--step-3); font-weight: 700; color: var(--ink); }
-  .lead { margin: 0.5rem 0 0; max-width: 28rem; color: var(--muted); }
-
-  .stage { margin-top: 2rem; }
+  :root { --tint: #E3F1E7; --soft: #F2F4F2; --line: #E1E6E2; --map: #E8ECE5; --ink: #16211B; }
+  body { background: #FFFFFF; min-height: 100vh; min-height: 100dvh; }
   [hidden] { display: none !important; }
+  .app { position: relative; max-width: 34rem; margin: 0 auto; min-height: 100vh; min-height: 100dvh; }
 
-  /* خياران بنفس الوزن: تكلّم أو صوّر، كل واحد لوحة طريق */
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-  .tile {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem;
-    aspect-ratio: 1 / 1; border: 0; border-radius: 14px; cursor: pointer;
-    font-family: var(--sign); font-weight: 700; font-size: var(--step-1); line-height: 1.2;
-  }
-  .tile svg { width: 3rem; height: 3rem; }
-  .tile-speak { background: var(--green); color: var(--sign-white); box-shadow: inset 0 0 0 5px var(--green), inset 0 0 0 8px var(--sign-white); }
-  .tile-photo { background: var(--sign-white); color: var(--green); box-shadow: inset 0 0 0 4px var(--green); }
-  .tile-speak.recording {
-    background: var(--asphalt);
-    box-shadow: inset 0 0 0 5px var(--asphalt), inset 0 0 0 8px var(--marking);
-    animation: listen 1.4s ease-in-out infinite;
-  }
-  @keyframes listen {
-    0%, 100% { outline: 0 solid rgba(242, 194, 48, 0.5); }
-    50% { outline: 10px solid rgba(242, 194, 48, 0.35); }
-  }
+  .top { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; justify-content: space-between; align-items: center; padding: 16px; pointer-events: none; }
+  .top > * { pointer-events: auto; }
+  .wordmark { padding: 6px 16px 8px; font-weight: 700; font-size: 16px; white-space: nowrap; }
+  .lang-switch { background: #FFFFFF; border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  body:not(.with-map) .lang-switch { background: var(--soft); }
 
-  /* مكانك: لوحة شارع في أعلى الصفحة */
-  .where { margin-bottom: 1.6rem; }
-  .where-plate {
-    display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center;
-    width: 100%; padding: 0.8rem 1.2rem 0.9rem; border: 0; text-align: start; cursor: pointer;
-  }
-  .where-label { grid-column: 1; font-size: var(--step--1); font-weight: 500; opacity: 0.85; }
-  .where-name { grid-column: 1; font-size: var(--step-1); font-weight: 700; }
-  .where-change { grid-column: 2; grid-row: 1 / span 2; font-size: var(--step--1); text-decoration: underline; }
-  .where-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-  .where-list button { width: 100%; padding: 0.55rem 0.7rem; text-align: start; background: var(--sign-white); border: 2px solid var(--concrete-deep); border-radius: 8px; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  /* Map: the neighbourhood behind the home screen, and full screen when moving the pin */
+  .map { position: relative; height: 300px; background: var(--map); overflow: hidden; }
+  .map.blank { background:
+      linear-gradient(90deg, transparent 47%, #FFFFFF 47% 53%, transparent 53%) 0 0 / 120px 120px,
+      linear-gradient(0deg, transparent 46%, #FFFFFF 46% 54%, transparent 54%) 0 0 / 120px 120px, var(--map); }
+  body:not(.with-map) .map { display: none; }
+  .map.full { position: fixed; inset: 0; height: auto; z-index: 5; display: block !important; }
+  .me { width: 16px; height: 16px; border-radius: 50%; background: var(--green); border: 3px solid #FFFFFF; box-shadow: 0 0 0 10px rgba(0,108,53,0.18); }
+  .pin { width: 36px; height: 36px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(22,33,27,0.18); }
+  .pin svg { width: 20px; height: 20px; }
+  .center-pin { position: fixed; z-index: 7; left: 50%; top: 50%; transform: translate(-50%, -100%); pointer-events: none; }
+  .center-pin div { width: 44px; height: 44px; border-radius: 50%; background: var(--green); border: 4px solid #FFFFFF; box-sizing: border-box; }
+  .center-pin span { display: block; width: 4px; height: 14px; margin: 0 auto; background: var(--green); }
+  .place-bar { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; max-width: 34rem; margin: 0 auto; padding: 20px; background: #FFFFFF; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; gap: 12px; }
+
+  .wall { position: relative; z-index: 2; background: #FFFFFF; padding: 76px 20px 28px; }
+  body.with-map .wall { margin-top: -28px; padding-top: 12px; border-radius: 28px 28px 0 0; box-shadow: 0 -8px 24px rgba(22,33,27,0.08); }
+  body.with-map .wall::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: #D5DAD3; margin: 0 auto 16px; }
+  .wall h1 { font-family: var(--sign); font-size: 30px; line-height: 1.35; font-weight: 800; }
+  .lead { margin: 6px 0 0; font-size: 17px; line-height: 1.6; }
+  .lead a, .linkish { color: var(--green); font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; font: inherit; }
+
+  .addr { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; border-radius: 16px; background: var(--soft); margin-bottom: 16px; }
+  .addr span { flex: 1; font-weight: 600; }
+  .addr button { height: 44px; min-width: 72px; border: 2px solid var(--green); border-radius: 12px; background: #FFFFFF; color: var(--green); font-family: var(--sign); font-weight: 700; cursor: pointer; }
+
+  .where-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .where-list button { width: 100%; min-height: 44px; padding: 8px 10px; text-align: start; background: #FFFFFF; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; }
   .where-list button[aria-pressed="true"] { border-color: var(--green); color: var(--green); font-weight: 700; }
 
-  .timer { text-align: center; font-family: var(--sign); margin-top: 1rem; min-height: 1.8em; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .tile { height: 150px; border: 0; border-radius: 22px; padding: 18px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: start; }
+  .tile svg { width: 38px; height: 38px; }
+  .tile b { display: block; font-family: var(--sign); font-size: 24px; line-height: 1.3; }
+  .tile small { display: block; font-size: 16px; }
+  .tile-speak { background: var(--green); color: #FFFFFF; }
+  .tile-photo { background: var(--tint); color: #0B3D22; }
+  .tile-speak.recording { background: var(--asphalt); animation: listen 1.4s ease-in-out infinite; }
+  @keyframes listen { 0%, 100% { outline: 0 solid rgba(242,194,48,0.5); } 50% { outline: 8px solid rgba(242,194,48,0.35); } }
+  .lanes { display: flex; justify-content: center; align-items: center; gap: 7px; height: 3rem; margin-top: 14px; }
+  .lanes span { width: 7px; height: 100%; border-radius: 2px; background: var(--marking); transform: scaleY(0.15); transition: transform 80ms linear; }
+  .timer { text-align: center; font-family: var(--sign); margin-top: 8px; min-height: 1.6em; }
+  .alt { display: block; margin: 14px auto 0; }
+  .install { display: block; width: 100%; margin-top: 14px; }
 
-  .viewfinder { margin-top: 1rem; border-radius: 14px; overflow: hidden; background: var(--asphalt); }
+  .row { display: flex; gap: 14px; align-items: center; width: 100%; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--soft); text-align: start; cursor: pointer; margin-top: 16px; }
+  .row .ico { width: 46px; height: 46px; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex: none; }
+  .row .ico svg { width: 26px; height: 26px; color: var(--green); }
+  .row .txt { flex: 1; display: flex; flex-direction: column; }
+  .row b { font-size: 16px; }
+  .row .no { font-weight: 600; direction: ltr; }
+  .chev { width: 20px; height: 20px; }
+  html[dir="ltr"] .chev { transform: scaleX(-1); }
+
+  .btn { min-height: 56px; border: 0; border-radius: 16px; padding: 0 20px; font-size: 17px; font-weight: 600; font-family: var(--text); background: var(--soft); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--green); color: #FFFFFF; font-family: var(--sign); font-weight: 700; }
+  .btn:disabled { opacity: 0.5; cursor: progress; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+  .actions.stack { grid-template-columns: 1fr; }
+
+  textarea { width: 100%; min-height: 9rem; margin-top: 16px; padding: 14px; border: 2px solid var(--line); background: #FFFFFF; border-radius: 16px; resize: vertical; font-size: 17px; }
+  textarea:focus { border-color: var(--green); outline: none; }
+
+  .viewfinder { margin-top: 16px; border-radius: 18px; overflow: hidden; background: var(--asphalt); }
   .viewfinder video { width: 100%; max-height: 60vh; object-fit: contain; display: block; }
-  .shutter {
-    display: block; width: 4.6rem; height: 4.6rem; margin: 1.2rem auto 0; border-radius: 50%; cursor: pointer;
-    background: var(--sign-white); border: 0; box-shadow: inset 0 0 0 5px var(--green), 0 0 0 4px var(--sign-white), 0 0 0 7px var(--green);
-  }
-  .shutter:active { background: var(--concrete-deep); }
-  .camera-actions { justify-content: center; }
-  .photo-preview { display: block; width: 100%; max-height: 22rem; object-fit: cover; border-radius: 10px; margin-top: 1.2rem; box-shadow: inset 0 0 0 3px var(--green); }
-  .photo-chip { display: flex; align-items: center; gap: 0.8rem; margin: 1.2rem auto 0; padding: 0.5rem; background: var(--sign-white); border-radius: 10px; max-width: 22rem; font-family: var(--sign); font-size: var(--step--1); }
-  .photo-chip img { width: 3.2rem; height: 3.2rem; object-fit: cover; border-radius: 6px; }
-  .photo-chip button { margin-inline-start: auto; background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; }
-  .review-photo { display: block; width: 7rem; height: 7rem; object-fit: cover; border-radius: 8px; margin-top: 1rem; }
-  .alt { display: block; margin: 1.4rem auto 0; background: none; border: 0; text-decoration: underline; cursor: pointer; font-family: var(--sign); font-size: var(--step--1); }
+  .shutter { display: block; width: 76px; height: 76px; margin: 18px auto 0; border-radius: 50%; cursor: pointer; background: #FFFFFF; border: 6px solid var(--green); }
+  .photo-preview { display: block; width: 100%; max-height: 22rem; object-fit: cover; border-radius: 18px; margin-top: 16px; }
+  .photo-chip { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 8px; background: var(--soft); border-radius: 14px; }
+  .photo-chip img { width: 52px; height: 52px; object-fit: cover; border-radius: 10px; }
+  .photo-chip button { margin-inline-start: auto; }
 
-  textarea {
-    width: 100%; min-height: 8rem; padding: 0.8rem; border: 2px solid var(--asphalt);
-    background: var(--sign-white); border-radius: 8px; resize: vertical;
-  }
+  /* Review: the green sign, pointing to the municipality */
+  .sign { margin-top: 18px; background: var(--green); color: #FFFFFF; border-radius: 22px; padding: 20px 20px 18px; }
+  .sign-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .sign-head span { font-size: 15px; font-weight: 500; }
+  .sign h2 { font-family: var(--sign); font-size: 28px; line-height: 1.35; font-weight: 800; }
+  .sign .ico { width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; flex: none; }
+  .sign .ico svg { width: 32px; height: 32px; }
+  .sign p { margin: 10px 0 0; font-size: 18px; line-height: 1.6; }
+  .sign .to { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1.5px solid rgba(255,255,255,0.45); font-size: 17px; font-weight: 600; }
+  .sign .to svg { width: 24px; height: 24px; }
+  html[dir="ltr"] .sign .to svg { transform: scaleX(-1); }
+  .sign.arrive { animation: sign-in 520ms cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes sign-in { from { transform: translateY(-24px) rotate(-1.2deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .external { margin: 12px 0 0; padding: 12px 14px; background: var(--marking); border-radius: 14px; font-size: 16px; }
+  .review-photo { display: block; width: 7rem; height: 7rem; object-fit: cover; border-radius: 14px; margin-top: 12px; }
+  .mini { position: relative; height: 120px; margin-top: 12px; border-radius: 18px; overflow: hidden; background: var(--map); }
+  .mini-map { position: absolute; inset: 0; }
+  .mini-pin { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--green); border: 4px solid #FFFFFF; box-sizing: border-box; z-index: 2; }
+  .mini-note { position: absolute; bottom: 10px; right: 12px; z-index: 2; background: #FFFFFF; border-radius: 10px; padding: 4px 10px; font-size: 15px; }
+  html[dir="ltr"] .mini-note { right: auto; left: 12px; }
 
+  .choices { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .choices button { width: 100%; height: 100%; min-height: 56px; display: flex; align-items: center; gap: 10px; text-align: start; padding: 10px 12px; background: #FFFFFF; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; font-size: 15px; line-height: 1.4; }
+  .choices button svg { width: 22px; height: 22px; flex: none; color: var(--green); }
+  .choices button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #FFFFFF; }
+  .choices button[aria-pressed="true"] svg { color: #FFFFFF; }
 
-  /* المراجعة: لوحة اتجاه، النوع فوق ووجهة البلاغ بسهم */
-  .sheet { padding: 1.3rem 1.4rem 1.4rem; }
-  .sheet .kind { font-weight: 700; font-size: var(--step-2); line-height: 1.3; }
-  .sheet .to { display: flex; align-items: center; gap: 0.6rem; margin: 0.9rem 0 0; padding-top: 0.8rem; border-top: 2px solid rgba(255,255,255,0.55); font-size: var(--step-0); }
-  .sheet .to .arrow { font-size: 1.6rem; line-height: 1; }
-  html[dir="ltr"] .sheet .to .arrow { transform: scaleX(-1); }
-  #r-summary { margin: 0.4rem 0 0; font-family: var(--text); opacity: 0.92; }
-  .external { margin: 1rem 0 0; padding: 0.7rem 0.9rem; background: var(--marking); color: var(--ink); border-radius: 8px; font-size: var(--step--1); }
-  .heard { margin: 1rem 0 0; color: var(--muted); font-size: var(--step--1); }
-  .heard summary { cursor: pointer; font-family: var(--sign); width: fit-content; }
-  .heard p { margin: 0.4rem 0 0; }
-  .actions { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 1.4rem; }
+  /* Done */
+  .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; margin: 8px 0 10px; }
+  .tick svg { width: 30px; height: 30px; }
+  .number { margin-top: 20px; background: var(--tint); border-radius: 22px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .number .label { display: flex; flex-direction: column; }
+  .tracking { font-family: var(--sign); font-size: 32px; font-weight: 800; color: var(--green); direction: ltr; white-space: nowrap; }
+  .road { margin-top: 28px; }
+  .road-line { position: relative; height: 34px; }
+  .road-line::before { content: ""; position: absolute; top: 7px; left: 0; right: 0; height: 20px; border-radius: 6px; background: #2A302C; }
+  .road-line::after { content: ""; position: absolute; top: 16px; left: 8px; right: 8px; height: 3px; background: repeating-linear-gradient(90deg, var(--marking) 0 18px, transparent 18px 32px); }
+  .stations { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stations span { justify-self: center; width: 28px; height: 28px; margin-top: 3px; border-radius: 50%; background: #FFFFFF; border: 4px solid #2A302C; box-sizing: border-box; }
+  .stations span.now { width: 34px; height: 34px; margin-top: 0; background: var(--green); border-color: #FFFFFF; box-shadow: 0 0 0 3px var(--green); }
+  .road-labels { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 15px; line-height: 1.45; margin: 12px 0 0; padding: 0; list-style: none; }
+  .road-labels li.now { color: var(--green); font-weight: 700; }
 
-  .choices { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
-  .choices button {
-    width: 100%; height: 100%; text-align: start; padding: 0.6rem 0.8rem;
-    background: var(--sign-white); border: 2px solid var(--concrete-deep); border-radius: 8px; cursor: pointer; line-height: 1.4;
-    font-family: var(--sign); font-size: var(--step--1);
-  }
-  .choices button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--sign-white); }
+  .mine { list-style: none; margin: 16px 0 0; padding: 0; }
+  .dots { display: flex; gap: 5px; margin-top: 6px; }
+  .dots i { width: 22px; height: 6px; border-radius: 3px; background: #D5DAD3; }
+  .dots i.on { background: var(--green); }
+  .stage-now { font-weight: 600; color: var(--green); }
+  .mine li .row { cursor: default; margin-top: 10px; }
+  .empty { margin-top: 16px; font-size: 17px; }
 
-  /* رقم البلاغ: لوحة بيضاء بإطار أخضر مثل لوحة رقم المبنى */
-  .number-plate {
-    margin-top: 1.6rem; padding: 0.9rem 1.2rem 1rem; background: var(--sign-white); border-radius: 10px;
-    box-shadow: inset 0 0 0 4px var(--green);
-  }
-  .number-plate .label { font-family: var(--sign); font-size: var(--step--1); color: var(--muted); }
-  .tracking { font-family: var(--sign); font-weight: 700; font-size: var(--step-3); letter-spacing: 0.04em; direction: ltr; text-align: end; color: var(--green); }
+  .error { margin-top: 16px; background: var(--soft); border-inline-start: 6px solid var(--marking); padding: 16px; border-radius: 14px; }
+  .spinner { text-align: center; font-family: var(--sign); padding: 3rem 0; font-size: 18px; }
 
-  /* متابعة البلاغ: طريق بخط متقطع، وكل مرحلة محطة */
-  .road { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
-  .road::before {
-    content: ""; position: absolute; inset-inline: 0; top: 0.55rem; height: 1.1rem; border-radius: 4px;
-    background:
-      repeating-linear-gradient(90deg, var(--marking) 0 18px, transparent 18px 32px) center / 100% 3px no-repeat,
-      var(--asphalt);
-  }
-  .road li { position: relative; padding-top: 2.4rem; text-align: center; font-size: var(--step--1); color: var(--muted); line-height: 1.4; }
-  .road li::before {
-    content: ""; position: absolute; top: 0.3rem; left: 50%; transform: translateX(-50%);
-    width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--sign-white); border: 3px solid var(--asphalt);
-  }
-  .road li.now { color: var(--ink); font-weight: 600; }
-  .road li.now::before { background: var(--green); border-color: var(--sign-white); box-shadow: 0 0 0 3px var(--green); }
-  .road li.done::before { background: var(--green); border-color: var(--green); }
-
-  /* مستوى الصوت أثناء التسجيل: خطوط طريق تطول وتقصر */
-  .lanes { display: flex; justify-content: center; align-items: center; gap: 7px; height: 3rem; margin-top: 1.2rem; }
-  .lanes span { width: 7px; height: 100%; border-radius: 2px; background: var(--marking); transform: scaleY(0.15); transform-origin: center; transition: transform 80ms linear; }
-
-  /* الحركة الوحيدة: لوحة الاتجاه تنزل والسهم يمشي باتجاه البلدية */
-  .sheet.arrive { animation: sign-in 520ms cubic-bezier(.2,.9,.3,1.2) both; }
-  .sheet.arrive .arrow { animation: arrow-go 700ms 380ms ease-out both; }
-  @keyframes sign-in { from { transform: translateY(-28px) rotate(-1.5deg); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes arrow-go { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
-  html[dir="ltr"] .sheet.arrive .arrow { animation-name: arrow-go-ltr; }
-  @keyframes arrow-go-ltr { from { transform: scaleX(-1) translateX(14px); opacity: 0; } to { transform: scaleX(-1); opacity: 1; } }
-
-  .error { background: var(--sign-white); border-inline-start: 6px solid var(--marking); padding: 1rem; border-radius: 8px; }
-  .spinner { text-align: center; font-family: var(--sign); padding: 3rem 0; }
-
-  footer { margin-top: 1rem; flex-shrink: 0; }
-
-  @media (max-width: 30rem) {
-    html { font-size: 16px; }
-    .wall h1 { font-size: var(--step-2); }
-  }
-
-  /* English */
-  html[lang="en"] { --sign: "Noto Sans", "Segoe UI", Arial, sans-serif; --text: "Noto Sans", "Segoe UI", Arial, sans-serif; }
-  html[lang="en"] .wordmark { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
-  html[lang="en"] .lang-switch { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
-  html[lang="en"] .wall h1 { font-weight: 800; letter-spacing: -0.01em; }
-  html[lang="en"] body { line-height: 1.6; }
-  html[lang="en"] .tracking { text-align: start; }
+  .maplibregl-ctrl-attrib { font-size: 10px; }
+  html[lang="en"] { --sign: "IBM Plex Sans Arabic", "Segoe UI", Arial, sans-serif; }
+  html[lang="en"] .wordmark, html[lang="en"] .lang-switch { font-family: "Noto Kufi Arabic", Tahoma, sans-serif; }
 </style>
-<body>
-<div class="curb" role="presentation"></div>
+</head>
+<body class="with-map">
+<div class="app">
 <header class="top">
   <span class="wordmark plate" lang="ar">الحي يحييك</span>
   <button class="lang-switch" id="lang-switch" lang="en">English</button>
 </header>
 
-<main class="wall">
-  <div class="where" id="where-wrap">
-    <button class="where-plate plate" id="where" aria-expanded="false" aria-controls="where-list">
-      <span class="where-label" id="where-label"></span>
-      <span class="where-name" id="where-name"></span>
-      <span class="where-change" data-t="changePlace"></span>
-    </button>
-    <ul class="where-list" id="where-list" hidden></ul>
-  </div>
+<div class="map blank" id="map" aria-hidden="true"></div>
 
+<main class="wall">
   <section id="s-start">
-    <h1 data-t="startTitle"></h1>
-    <p class="lead" data-t="startLead"></p>
-    <div class="stage">
-      <div class="tiles">
-        <button class="tile tile-speak" id="mic" aria-describedby="timer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
-          <span id="mic-label" data-t="micIdle"></span>
-        </button>
-        <button class="tile tile-photo" id="camera">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          <span data-t="takePhoto"></span>
-        </button>
-      </div>
-      <div class="lanes" id="lanes" aria-hidden="true" hidden></div>
-      <div class="timer" id="timer" aria-live="polite"></div>
-      <div class="photo-chip" id="photo-chip" hidden>
-        <img id="photo-chip-img" alt="">
-        <span data-t="withPhoto"></span>
-        <button id="photo-remove" data-t="removePhoto"></button>
-      </div>
-      <input type="file" id="photo-input" accept="image/*" hidden>
-      <button class="alt" id="to-text" data-t="toText"></button>
+    <div class="addr" id="addr" hidden>
+      <span data-t="addrAsk"></span>
+      <button data-addr="m" data-t="addrM"></button>
+      <button data-addr="f" data-t="addrF"></button>
     </div>
+    <h1 data-t="startTitle"></h1>
+    <p class="lead" id="where-line"><span id="where-label"></span> <b id="where-name"></b> <button class="linkish" id="where" aria-expanded="false" aria-controls="where-list" data-t="changePlace"></button></p>
+    <ul class="where-list" id="where-list" hidden></ul>
+
+    <div class="tiles">
+      <button class="tile tile-speak" id="mic" aria-describedby="timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+        <span><b id="mic-label" data-t="micIdle"></b><small id="mic-sub" data-t="micSub"></small></span>
+      </button>
+      <button class="tile tile-photo" id="camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span><b data-t="takePhoto"></b><small data-t="photoSub"></small></span>
+      </button>
+    </div>
+    <div class="lanes" id="lanes" aria-hidden="true" hidden></div>
+    <div class="timer" id="timer" aria-live="polite"></div>
+    <div class="photo-chip" id="photo-chip" hidden>
+      <img id="photo-chip-img" alt="">
+      <span data-t="withPhoto"></span>
+      <button class="linkish" id="photo-remove" data-t="removePhoto"></button>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" hidden>
+    <button class="linkish alt" id="to-text" data-t="toText"></button>
+    <button class="btn install" id="install" hidden data-t="install"></button>
+
+    <button class="row" id="last" hidden>
+      <span class="ico" id="last-ico"></span>
+      <span class="txt"><b id="last-title"></b><span id="last-stage"></span></span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
   </section>
 
   <section id="s-text" hidden>
     <h1 data-t="textTitle"></h1>
     <p class="lead" data-t="textLead"></p>
-    <div class="stage">
-      <label for="text" class="visually-hidden" data-t="textLabel"></label>
-      <textarea id="text"></textarea>
-      <div class="actions">
-        <button class="btn primary" id="send-text" data-t="continue"></button>
-        <button class="btn" id="back-voice" data-t="toVoice"></button>
-      </div>
+    <label for="text" class="visually-hidden" data-t="textLabel"></label>
+    <textarea id="text"></textarea>
+    <div class="actions">
+      <button class="btn primary" id="send-text" data-t="continue"></button>
+      <button class="btn" id="back-voice" data-t="toVoice"></button>
     </div>
   </section>
 
   <section id="s-camera" hidden>
     <h1 data-t="cameraTitle"></h1>
-    <div class="viewfinder">
-      <video id="video" autoplay playsinline muted></video>
-    </div>
+    <div class="viewfinder"><video id="video" autoplay playsinline muted></video></div>
     <button class="shutter" id="shutter" data-label="shutterLabel"></button>
-    <div class="actions camera-actions">
+    <div class="actions">
       <button class="btn" id="from-gallery" data-t="fromGallery"></button>
       <button class="btn" id="camera-back" data-t="back"></button>
     </div>
@@ -231,9 +228,8 @@
 
   <section id="s-photo" hidden>
     <h1 data-t="photoTitle"></h1>
-    <p class="lead" data-t="photoLead"></p>
     <img class="photo-preview" id="photo-preview" alt="">
-    <div class="actions">
+    <div class="actions stack">
       <button class="btn primary" id="send-photo" data-t="sendPhoto"></button>
       <button class="btn" id="add-voice" data-t="addVoice"></button>
       <button class="btn" id="retake" data-t="retake"></button>
@@ -245,18 +241,21 @@
   </section>
 
   <section id="s-review" hidden>
-    <h1 data-t="reviewTitle"></h1>
-    <div class="stage sheet plate">
-      <div class="kind" id="r-kind"></div>
+    <div class="sign" id="sign">
+      <div class="sign-head">
+        <div><span data-t="reviewTitle"></span><h2 id="r-kind"></h2></div>
+        <div class="ico" id="r-ico" aria-hidden="true"></div>
+      </div>
       <p id="r-summary"></p>
-      <p class="to"><span id="r-to"></span><span class="arrow" aria-hidden="true">&#x2190;</span></p>
+      <div class="to"><span id="r-to"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
     </div>
-    <img class="review-photo" id="r-photo" alt="" hidden>
     <p class="external" id="r-external" hidden></p>
-    <details class="heard" id="r-heard">
-      <summary data-t="heardToggle"></summary>
-      <p id="r-said"></p>
-    </details>
+    <img class="review-photo" id="r-photo" alt="" hidden>
+    <div class="mini" id="mini" hidden>
+      <div class="mini-map" id="mini-map"></div>
+      <span class="mini-pin" aria-hidden="true"></span>
+      <span class="mini-note"><span data-t="placeRight"></span> <button class="linkish" id="fix-place" data-t="fixPlace"></button></span>
+    </div>
     <div class="actions">
       <button class="btn primary" id="confirm" data-t="confirm"></button>
       <button class="btn" id="change" data-t="change"></button>
@@ -274,126 +273,152 @@
   </section>
 
   <section id="s-done" hidden>
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div>
     <h1 data-t="doneTitle"></h1>
     <p class="lead" id="d-to"></p>
-    <div class="number-plate">
-      <div class="label" data-t="trackingLabel"></div>
+    <div class="number">
+      <div class="label"><b data-t="trackingLabel"></b><span data-t="inMine"></span></div>
       <div class="tracking" id="d-no"></div>
     </div>
-    <ol class="road" data-label="roadLabel">
-      <li class="now" data-t="step1"></li>
-      <li data-t="step2"></li>
-      <li data-t="step3"></li>
-    </ol>
-    <div class="actions"><button class="btn" id="again" data-t="again"></button></div>
+    <div class="road" data-label="roadLabel">
+      <div class="road-line" aria-hidden="true"><div class="stations"><span class="now"></span><span></span><span></span></div></div>
+      <ol class="road-labels">
+        <li class="now" data-t="step1"></li>
+        <li data-t="step2"></li>
+        <li data-t="step3"></li>
+      </ol>
+    </div>
+    <div class="actions stack">
+      <button class="btn primary" id="again" data-t="again"></button>
+      <button class="btn" id="to-mine" data-t="seeMine"></button>
+    </div>
+  </section>
+
+  <section id="s-mine" hidden>
+    <h1 data-t="mineTitle"></h1>
+    <ul class="mine" id="mine"></ul>
+    <p class="empty" id="mine-empty" data-t="mineEmpty" hidden></p>
+    <div class="actions stack"><button class="btn primary" id="mine-new" data-t="again"></button></div>
   </section>
 
   <section id="s-error" hidden>
     <h1 data-t="errorTitle"></h1>
-    <div class="stage error" id="e-msg" role="alert"></div>
-    <div class="actions"><button class="btn primary" id="retry" data-t="retry"></button></div>
+    <div class="error" id="e-msg" role="alert"></div>
+    <div class="actions stack"><button class="btn primary" id="retry" data-t="retry"></button></div>
   </section>
-
 </main>
-<footer><div class="curb" role="presentation"></div></footer>
 
+<div class="center-pin" id="center-pin" hidden><div></div><span></span></div>
+<div class="place-bar" id="place-bar" hidden>
+  <b data-t="placeTitle"></b>
+  <div class="actions"><button class="btn primary" id="place-ok" data-t="placeOk"></button><button class="btn" id="place-cancel" data-t="back"></button></div>
+</div>
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
 <script>
+// Words that change with how the person wants to be addressed are { m, f }
 const T = {
   ar: {
     pageTitle: "الحي يحييك | بلّغ بلديتك بصوتك",
     switchTo: "English",
-    staffLink: "شاشة البلدية",
+    addrAsk: "نخاطبك كـ",
+    addrM: "أخ",
+    addrF: "أخت",
     startTitle: "وش صار؟",
-    startLead: "قلها بلهجتك أو صوّرها، ونوصّلها للبلدية.",
-    changePlace: "غيّر",
-    whereLocating: "مكانك",
+    changePlace: { m: "غيّر", f: "غيّري" },
+    whereLocating: "",
     whereLocatingName: "نحدد مكانك…",
-    whereNear: "قريب منك",
-    whereFar: "ما لقينا بلدية قريبة منك",
-    whereFailed: "ما وصلنا لمكانك",
-    whereFailedName: "اختر بلديتك",
-    whereChosen: "اخترت",
-    micIdle: "تكلّم",
+    whereNear: "يروح بلاغك إلى",
+    whereFar: "ما لقينا بلدية قريبة، يروح بلاغك إلى",
+    whereFailed: "ما وصلنا لمكانك.",
+    whereFailedName: { m: "اختر بلديتك", f: "اختاري بلديتك" },
+    whereChosen: "يروح بلاغك إلى",
+    micIdle: { m: "تكلّم", f: "تكلّمي" },
+    micSub: "ونفهمك",
     micRecording: "خلصت",
     listening: "نسمعك…",
     toText: "ابي اكتب بدل",
-    takePhoto: "صوّر",
+    install: "حط التطبيق على شاشة جوالك",
+    takePhoto: { m: "صوّر", f: "صوّري" },
+    photoSub: "والباقي علينا",
     photoTitle: "هذي الصورة؟",
-    cameraTitle: "صوّر المشكلة",
+    cameraTitle: { m: "صوّر المشكلة", f: "صوّري المشكلة" },
     shutterLabel: "التقط الصورة",
-    fromGallery: "اختر من الصور",
-    photoLead: "تقدر ترسلها كذا، أو تقول شي معها.",
+    fromGallery: { m: "اختر من الصور", f: "اختاري من الصور" },
     sendPhoto: "أرسل الصورة",
     addVoice: "ابي اقول شي معها",
-    retake: "صوّر مرة ثانية",
+    retake: { m: "صوّر مرة ثانية", f: "صوّري مرة ثانية" },
     withPhoto: "معك صورة",
-    removePhoto: "شيل الصورة",
-    badPhoto: "ما قدرنا نقرا الصورة. جرّب تصوّر مرة ثانية.",
-    emptyRecording: "التسجيل طلع فاضي. اضغط تكلّم، وتكلّم بعد ما يصير الزر أسود، واضغط خلصت لما تنتهي.",
-    textTitle: "اكتب المشكلة",
-    textLead: "اكتبها مثل ما تقولها، ما يحتاج تختار نوعها.",
+    removePhoto: "شيلها",
+    badPhoto: { m: "ما قدرنا نقرا الصورة. جرّب تصوّر مرة ثانية.", f: "ما قدرنا نقرا الصورة. جرّبي تصوّرين مرة ثانية." },
+    emptyRecording: { m: "التسجيل طلع فاضي. اضغط تكلّم، وتكلّم بعد ما يصير الزر أسود، واضغط خلصت لما تنتهي.",
+                      f: "التسجيل طلع فاضي. اضغطي تكلّمي، وتكلّمي بعد ما يصير الزر أسود، واضغطي خلصت لما تنتهين." },
+    textTitle: { m: "اكتب المشكلة", f: "اكتبي المشكلة" },
+    textLead: { m: "اكتبها مثل ما تقولها، ما يحتاج تختار نوعها.", f: "اكتبيها مثل ما تقولينها، ما يحتاج تختارين نوعها." },
     textLabel: "وصف المشكلة",
     textPlaceholder: "مثال: عمود الإنارة اللي جنب المسجد طافي من أسبوع",
     continue: "كمّل",
     toVoice: "ابي اسجّل بصوتي",
     waiting: "لحظة، نسمع بلاغك ونفهمه…",
     reviewTitle: "فهمنا كذا",
-    goesTo: "يروح إلى: ",
     external: (o) => `هذي المشكلة من اختصاص ${o}، بنحوّل البلاغ لهم.`,
-    heard: (t) => `«${t}»`,
-    heardToggle: "اللي سمعناه من التسجيل",
-    unsureLead: (s) => `فهمنا إن البلاغ عن: «${s}». بس ما تأكدنا من نوعه، اختر الأقرب:`,
-    unsureLeadNoSummary: "ما تأكدنا من نوع المشكلة. اختر الأقرب:",
-    confirm: "صح، أرسل البلاغ",
-    change: "لا، غيّر النوع",
+    placeRight: "المكان صح؟",
+    fixPlace: { m: "عدّله", f: "عدّليه" },
+    placeTitle: { m: "حرّك الخريطة لين يصير الدبوس على المكان", f: "حرّكي الخريطة لين يصير الدبوس على المكان" },
+    placeOk: "هنا المكان",
+    unsureLead: (s, g) => `فهمنا إن البلاغ عن: «${s}». بس ما تأكدنا من نوعه، ${g === "f" ? "اختاري" : "اختر"} الأقرب:`,
+    unsureLeadNoSummary: { m: "ما تأكدنا من نوع المشكلة. اختر الأقرب:", f: "ما تأكدنا من نوع المشكلة. اختاري الأقرب:" },
+    confirm: "صح، أرسل",
+    change: { m: "غيّر النوع", f: "غيّري النوع" },
     pickTitle: "وش نوع المشكلة؟",
     send: "أرسل البلاغ",
     back: "رجوع",
-    doneTitle: "أبشر، وصل بلاغك",
-    doneLead: (c, m) => `بلاغك عن «${c}» الحين عند ${m}. احفظ الرقم عشان تتابعه.`,
+    doneTitle: { m: "أبشر، وصل بلاغك", f: "أبشري، وصل بلاغك" },
+    doneLead: (c, m) => `«${c}» عند ${m}.`,
     trackingLabel: "رقم البلاغ",
+    inMine: "تلقاه في بلاغاتك",
     roadLabel: "مراحل البلاغ",
     step1: "وصل البلاغ للبلدية",
     step2: "عند الفريق الميداني",
     step3: "انحلّت المشكلة",
     again: "بلاغ جديد",
+    seeMine: "بلاغاتك",
+    mineTitle: "بلاغاتك",
+    mineEmpty: "ما عندك بلاغات للحين.",
+    last: (c) => `آخر بلاغ: ${c}`,
     errorTitle: "ما وصل البلاغ",
-    retry: "جرّب مرة ثانية",
-    micDenied: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال، أو اكتب المشكلة بدل.",
+    retry: { m: "جرّب مرة ثانية", f: "جرّبي مرة ثانية" },
+    micDenied: { m: "الجوال ما سمح لنا نسمع صوتك. اسمح له من إعدادات الجوال، أو اكتب المشكلة بدل.",
+                 f: "الجوال ما سمح لنا نسمع صوتك. اسمحي له من إعدادات الجوال، أو اكتبي المشكلة بدل." },
     serverDown: "صار عندنا خلل، جرّب بعد شوي.",
-    locating: "نحدد مكانك…",
-    located: "حددنا مكانك من جوالك.",
-    pickOther: "أو اختر بلدية ثانية",
-    locFailed: "ما وصلنا لمكانك. اختر بلديتك:",
-    noGeo: "ما قدرنا نحدد مكانك.",
-    pickPlace: "اختر بلديتك",
-    placeChosen: "المكان:",
     digits: "ar-SA",
   },
   en: {
     pageTitle: "Alhay Yehyeek | Report to your municipality by voice",
     switchTo: "العربية",
-    staffLink: "Municipality screen",
+    addrAsk: "", addrM: "", addrF: "",
     startTitle: "What happened?",
-    startLead: "Say it in your own words or take a photo, and we send it to the municipality.",
     changePlace: "Change",
-    whereLocating: "Your location",
+    whereLocating: "",
     whereLocatingName: "Finding your location…",
-    whereNear: "Near you",
-    whereFar: "No municipality near you",
-    whereFailed: "We couldn't get your location",
+    whereNear: "Your report goes to",
+    whereFar: "No municipality nearby. Your report goes to",
+    whereFailed: "We couldn't get your location.",
     whereFailedName: "Choose your municipality",
-    whereChosen: "You chose",
+    whereChosen: "Your report goes to",
     micIdle: "Speak",
+    micSub: "and we'll understand",
     micRecording: "Done",
     listening: "Listening…",
     toText: "I'd rather type",
+    install: "Add the app to your home screen",
     takePhoto: "Photo",
+    photoSub: "and leave the rest to us",
     photoTitle: "Use this photo?",
     cameraTitle: "Take a photo of the problem",
     shutterLabel: "Take photo",
     fromGallery: "Choose from photos",
-    photoLead: "You can send it as it is, or say something with it.",
     sendPhoto: "Send photo",
     addVoice: "Add a voice note",
     retake: "Retake",
@@ -409,64 +434,87 @@ const T = {
     toVoice: "I'd rather speak",
     waiting: "One moment, we're reading your report…",
     reviewTitle: "Here's what we understood",
-    goesTo: "Goes to: ",
     external: (o) => `This is handled by ${o}. We'll pass your report to them.`,
-    heard: (t) => `“${t}”`,
-    heardToggle: "What we heard in the recording",
+    placeRight: "Right place?",
+    fixPlace: "Fix it",
+    placeTitle: "Move the map until the pin is on the spot",
+    placeOk: "It's here",
     unsureLead: (s) => `We understood: “${s}”. We're not sure what type it is, so pick the closest:`,
     unsureLeadNoSummary: "We're not sure what type of problem this is. Pick the closest:",
-    confirm: "Yes, send report",
-    change: "No, change the type",
+    confirm: "Yes, send",
+    change: "Change type",
     pickTitle: "What kind of problem is it?",
     send: "Send report",
     back: "Back",
     doneTitle: "Your report has been received",
-    doneLead: (c, m) => `Your report about “${c}” is now with ${m}. Keep this number to follow up.`,
+    doneLead: (c, m) => `“${c}” is with ${m}.`,
     trackingLabel: "Report number",
+    inMine: "You'll find it in your reports",
     roadLabel: "Report progress",
     step1: "Received by the municipality",
     step2: "With the field team",
     step3: "Resolved",
     again: "New report",
+    seeMine: "Your reports",
+    mineTitle: "Your reports",
+    mineEmpty: "You haven't sent any reports yet.",
+    last: (c) => `Last report: ${c}`,
     errorTitle: "Your report wasn't sent",
     retry: "Try again",
     micDenied: "Your phone didn't allow us to hear you. Allow it in your phone settings, or type the problem instead.",
     serverDown: "Something went wrong on our side. Try again in a moment.",
-    locating: "Finding your location…",
-    located: "We found your location from your phone.",
-    pickOther: "Or choose another municipality",
-    locFailed: "We couldn't get your location. Choose your municipality:",
-    noGeo: "We couldn't find your location.",
-    pickPlace: "Choose your municipality",
-    placeChosen: "Location:",
     digits: "en-US",
   },
 };
 
+// Line drawings for each category
+const ICONS = {
+  road_damage: '<path d="M5 21 9 3M19 21 15 3"/><ellipse cx="12" cy="15" rx="3" ry="1.5"/><path d="M12 5v2M12 9v1.5"/>',
+  street_lighting: '<path d="M9 21h6M12 21V9"/><path d="M12 9c-3 0-5-2-5-5h10c0 3-2 5-5 5z"/>',
+  waste: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  rainwater: '<path d="M12 3s-5 6-5 9.5a5 5 0 0 0 10 0C17 9 12 3 12 3z"/><path d="M3 21c2-1 4-1 6 0s4 1 6 0 4-1 6 0"/>',
+  sidewalks: '<rect x="3" y="9" width="18" height="10" rx="1"/><path d="M3 14h18M9 9v5M15 14v5"/>',
+  visual_distortion: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 14c2-4 3 2 5-2s3 1 5-2"/>',
+  construction_debris: '<path d="M3 20h18"/><rect x="5" y="14" width="6" height="6"/><rect x="11" y="14" width="6" height="6"/><rect x="8" y="8" width="6" height="6"/>',
+  stray_animals: '<circle cx="6.5" cy="10" r="1.6"/><circle cx="10" cy="6.5" r="1.6"/><circle cx="14.5" cy="6.5" r="1.6"/><circle cx="18" cy="10" r="1.6"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2.5-4 1.8-2 .7-4 .2-4-1.8z"/>',
+  parks: '<path d="M12 21v-6"/><path d="M12 15c-4 0-6-2-6-5a6 6 0 0 1 12 0c0 3-2 5-6 5z"/><path d="M4 21h16"/>',
+  abandoned_vehicles: '<path d="M5 16h14v-4l-2-5H7l-2 5z"/><path d="M5 12h14"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/>',
+  shop_violations: '<path d="M4 10h16l-1-5H5z"/><path d="M5 10v10h14V10M10 20v-5h4v5"/>',
+  heritage_buildings: '<path d="M4 21V9h3V7h2v2h2V7h2v2h2V7h2v2h3v12z"/><path d="M10 21v-5h4v5"/>',
+  water_leak: '<path d="M3 8h8v4H3zM11 9h10M11 11h10"/><path d="M16 14s-2 2.5-2 4a2 2 0 0 0 4 0c0-1.5-2-4-2-4z"/>',
+  other: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>',
+};
+const icon = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || ICONS.other}</svg>`;
+
 const $ = (id) => document.getElementById(id);
-const stages = ["s-start", "s-text", "s-camera", "s-photo", "s-wait", "s-review", "s-pick", "s-done", "s-error"];
+const stages = ["s-start", "s-text", "s-camera", "s-photo", "s-wait", "s-review", "s-pick", "s-done", "s-mine", "s-error"];
 function show(id) {
   if (id !== "s-camera" && typeof stopCamera === "function") stopCamera();
   stages.forEach(s => $(s).hidden = s !== id);
-  $("where-wrap").hidden = !["s-start", "s-text", "s-photo"].includes(id);
+  document.body.classList.toggle("with-map", id === "s-start");
   toggleWhere(false);
+  if (id === "s-start") { renderLast(); if (map) setTimeout(() => map.resize(), 0); }
+  window.scrollTo(0, 0);
 }
 
-let lang = "ar";
-try { if (localStorage.getItem("lang") === "en") lang = "en"; } catch {}
-const t = (k) => T[lang][k];
+function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function store(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
+
+let lang = load("lang") === "en" ? "en" : "ar";
+let gender = load("alhay_addr");          // "m", "f" or null: nobody asked yet, address as male
+const g = () => gender === "f" ? "f" : "m";
+const t = (k) => { const v = T[lang][k]; return v && typeof v === "object" ? v[g()] : v; };
 const nameOf = (o) => lang === "en" ? (o.name_en || o.name) : o.name;
 
-let coords = null, placeState = "locating", municipalities = null;
-let photo = null, photoUrl = null;   // the photo going with the next report, shrunk to keep uploads fast
-let draft = null, picked = null, lastTracking = null;
+let coords = null, placeState = "locating", municipalities = null, placeId = null;
+let photo = null, photoUrl = null;
+let draft = null, picked = null, lastTracking = null, moved = null;
 let recorder = null, chunks = [], tick = null;
 let audioCtx = null, meterFrame = null;
 
 const LANES = 9;
 $("lanes").innerHTML = "<span></span>".repeat(LANES);
 
-// Bars follow the voice so the person can see the phone is hearing them
 function startMeter(stream) {
   try {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -480,17 +528,15 @@ function startMeter(stream) {
       analyser.getByteFrequencyData(data);
       const band = Math.floor(data.length * 0.6 / LANES);
       bars.forEach((b, i) => {
-        // mirror so the middle bars move most, like a voice centred in the lane
         const k = Math.abs(i - (LANES - 1) / 2);
         let sum = 0;
         for (let j = 0; j < band; j++) sum += data[Math.floor(k) * band + j];
-        const level = Math.min(1, sum / band / 160);
-        b.style.transform = `scaleY(${0.15 + level * 0.85})`;
+        b.style.transform = `scaleY(${0.15 + Math.min(1, sum / band / 160) * 0.85})`;
       });
       meterFrame = requestAnimationFrame(draw);
     };
     draw();
-  } catch { /* meter is optional */ }
+  } catch {}
 }
 
 function stopMeter() {
@@ -509,20 +555,90 @@ function applyLang() {
   $("lang-switch").textContent = t("switchTo");
   $("lang-switch").lang = lang === "ar" ? "en" : "ar";
   $("text").placeholder = t("textPlaceholder");
+  $("addr").hidden = lang !== "ar" || !!gender;
   renderPlace();
+  renderLast();
   if (draft && !$("s-review").hidden) renderReview();
   if (draft && !$("s-pick").hidden) openPick(pickUnsure);
   if (!$("s-done").hidden && lastTracking) renderDone(lastTracking);
+  if (!$("s-mine").hidden) renderMine();
 }
 
-$("lang-switch").onclick = () => {
-  lang = lang === "ar" ? "en" : "ar";
-  try { localStorage.setItem("lang", lang); } catch {}
-  applyLang();
-};
+$("lang-switch").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store("lang", lang); applyLang(); };
+document.querySelectorAll("[data-addr]").forEach(b => b.onclick = () => {
+  gender = b.dataset.addr; store("alhay_addr", gender); applyLang();
+});
 
-// Location
-let placeName = null, placeId = null;
+// ---- the map
+
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
+let map = null, meMarker = null, pinMarkers = [], mini = null;
+
+function initMap() {
+  if (!window.maplibregl) return;
+  // Arabic street names need this plugin to be joined and ordered right to left
+  try {
+    if (maplibregl.getRTLTextPluginStatus() === "unavailable")
+      maplibregl.setRTLTextPlugin(new URL("vendor/mapbox-gl-rtl-text.js", location.href).href, false).catch(() => {});
+  } catch (e) {}
+  try {
+    map = new maplibregl.Map({ container: "map", style: STYLE, center: [46.6753, 24.7136], zoom: 13.5,
+      attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    map.touchZoomRotate.disableRotation();
+    map.on("load", () => $("map").classList.remove("blank"));
+    map.on("error", () => {});
+  } catch { map = null; }
+}
+
+function meAt(c) {
+  if (!map || !c) return;
+  if (!meMarker) { const el = document.createElement("div"); el.className = "me"; meMarker = new maplibregl.Marker({ element: el }); }
+  meMarker.setLngLat([c.lng, c.lat]).addTo(map);
+  map.jumpTo({ center: [c.lng, c.lat], zoom: 15 });
+}
+
+// The person's own earlier reports, as pins on their neighbourhood
+function drawPins() {
+  if (!map) return;
+  pinMarkers.forEach(m => m.remove());
+  pinMarkers = myReports().filter(r => r.lat && r.lng).slice(0, 20).map(r => {
+    const el = document.createElement("div");
+    el.className = "pin"; el.innerHTML = icon(r.cat);
+    return new maplibregl.Marker({ element: el }).setLngLat([r.lng, r.lat]).addTo(map);
+  });
+}
+
+function showMini(c) {
+  $("mini").hidden = !c || !window.maplibregl;
+  if ($("mini").hidden) return;
+  try {
+    if (!mini) mini = new maplibregl.Map({ container: "mini-map", style: STYLE, center: [c.lng, c.lat], zoom: 16, interactive: false, attributionControl: false });
+    else mini.jumpTo({ center: [c.lng, c.lat], zoom: 16 });
+    setTimeout(() => mini.resize(), 0);
+  } catch { $("mini").hidden = true; }
+}
+
+// Moving the pin: the big map goes full screen with a pin fixed in the middle
+$("fix-place").onclick = () => {
+  if (!map) return;
+  const c = moved || draftCoords();
+  if (c) map.jumpTo({ center: [c.lng, c.lat], zoom: 17 });
+  $("map").classList.add("full"); $("center-pin").hidden = false; $("place-bar").hidden = false;
+  setTimeout(() => map.resize(), 0);
+};
+function closePlace() {
+  $("map").classList.remove("full"); $("center-pin").hidden = true; $("place-bar").hidden = true;
+  setTimeout(() => map && map.resize(), 0);
+}
+$("place-cancel").onclick = closePlace;
+$("place-ok").onclick = () => {
+  const c = map.getCenter();
+  moved = { lat: c.lat, lng: c.lng };
+  closePlace(); renderReview();
+};
+const draftCoords = () => draft && draft.lat != null ? { lat: draft.lat, lng: draft.lng } : null;
+
+// ---- where the report goes
 
 function km(a, b, c, d) {
   const r = (x) => x * Math.PI / 180, R = 6371;
@@ -539,6 +655,7 @@ function nearest(lat, lng) {
   }
   return dist <= 20 ? best : null;
 }
+const amana = () => ({ name: municipalities.amana, name_en: municipalities.amana_en });
 
 function renderPlace() {
   let label, name;
@@ -547,7 +664,7 @@ function renderPlace() {
   else {
     const m = municipalities && placeId ? municipalities.items.find(x => x.id === placeId) : null;
     if (m) { label = placeState === "chosen" ? t("whereChosen") : t("whereNear"); name = nameOf(m); }
-    else { label = t("whereFar"); name = municipalities ? (lang === "en" ? municipalities.amana_en : municipalities.amana) : ""; }
+    else { label = t("whereFar"); name = municipalities ? nameOf(amana()) : ""; }
   }
   $("where-label").textContent = label;
   $("where-name").textContent = name;
@@ -557,7 +674,7 @@ function renderPlace() {
     $("where-list").querySelectorAll("button").forEach(b => b.onclick = () => {
       const m = municipalities.items.find(x => x.id === b.dataset.id);
       coords = { lat: m.lat, lng: m.lng }; placeId = m.id; placeState = "chosen";
-      toggleWhere(false); renderPlace();
+      toggleWhere(false); renderPlace(); meAt(coords);
     });
   }
 }
@@ -576,14 +693,68 @@ async function initPlace() {
     p => {
       coords = { lat: p.coords.latitude, lng: p.coords.longitude };
       const m = nearest(coords.lat, coords.lng);
-      placeId = m ? m.id : null; placeState = "located"; renderPlace();
+      placeId = m ? m.id : null; placeState = "located"; renderPlace(); meAt(coords);
     },
     () => { placeState = "failed"; renderPlace(); toggleWhere(true); },
     { timeout: 8000 }
   );
 }
 
-// Recording
+// ---- the person's reports, kept on their phone
+
+function myReports() { try { return JSON.parse(load("alhay_reports") || "[]"); } catch { return []; } }
+function saveReport(b) {
+  const list = myReports().filter(r => r.id !== b.id);
+  list.unshift({ id: b.id, no: b.tracking_no, stage: b.stage, cat: b.category.id, name: b.category.name, name_en: b.category.name_en,
+                 mun: b.municipality.name, mun_en: b.municipality.name_en, lat: b.lat, lng: b.lng, at: b.submitted_at });
+  store("alhay_reports", JSON.stringify(list.slice(0, 50)));
+}
+
+function renderLast() {
+  const r = myReports()[0];
+  $("last").hidden = !r;
+  if (!r) return;
+  $("last-ico").innerHTML = icon(r.cat);
+  $("last-title").textContent = T[lang].last(nameOf(r));
+  $("last-stage").textContent = stageText(r);
+}
+
+// Where each report is, as the municipality last set it
+const STEP = { received: 0, field: 1, resolved: 2 };
+const stepOf = (r) => STEP[r.stage] ?? 0;
+const stageText = (r) => t(["step1", "step2", "step3"][stepOf(r)]);
+async function refreshStages() {
+  const list = myReports();
+  if (!list.length) return;
+  try {
+    const refs = list.map(r => `${r.id}:${r.no}`).join(",");
+    const got = await (await fetch(`/api/reports/stages?refs=${encodeURIComponent(refs)}`)).json();
+    let changed = false;
+    list.forEach(r => { const g = got[r.id]; if (g && g.stage !== r.stage) { r.stage = g.stage; changed = true; } });
+    if (changed) store("alhay_reports", JSON.stringify(list));
+  } catch {}
+  renderLast();
+  if (!$("s-mine").hidden) renderMine();
+}
+$("last").onclick = () => { renderMine(); show("s-mine"); refreshStages(); };
+
+function renderMine() {
+  const list = myReports();
+  $("mine-empty").hidden = list.length > 0;
+  const date = new Intl.DateTimeFormat(t("digits"), { day: "numeric", month: "long" });
+  $("mine").innerHTML = list.map(r => `<li><div class="row">
+      <span class="ico">${icon(r.cat)}</span>
+      <span class="txt"><b>${esc(nameOf(r))}</b><span>${esc(lang === "en" ? (r.mun_en || r.mun) : r.mun)}${r.at ? (lang === "en" ? ", " : "، ") + date.format(new Date(r.at)) : ""}</span><span class="stage-now">${stageText(r)}</span>
+        <span class="dots" aria-hidden="true">${[0, 1, 2].map(i => `<i class="${i <= stepOf(r) ? "on" : ""}"></i>`).join("")}</span></span>
+      <span class="no">${trackingText(r.no)}</span>
+    </div></li>`).join("");
+}
+$("to-mine").onclick = () => { renderMine(); show("s-mine"); refreshStages(); };
+$("mine-new").onclick = () => $("again").onclick();
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---- recording
+
 $("mic").onclick = async () => {
   if (recorder && recorder.state === "recording") { recorder.stop(); return; }
   let stream;
@@ -599,6 +770,7 @@ $("mic").onclick = async () => {
     clearInterval(tick);
     $("mic").classList.remove("recording");
     $("mic-label").textContent = t("micIdle");
+    $("mic-sub").hidden = false;
     $("timer").textContent = "";
     const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
     if (blob.size < 1000) return fail(t("emptyRecording"));
@@ -610,17 +782,19 @@ $("mic").onclick = async () => {
   startMeter(stream);
   $("mic").classList.add("recording");
   $("mic-label").textContent = t("micRecording");
+  $("mic-sub").hidden = true;
   const t0 = Date.now();
   const fmt = new Intl.NumberFormat(t("digits"));
   tick = setInterval(() => {
     const s = Math.floor((Date.now() - t0) / 1000);
-    // \u2066...\u2069 keeps minutes before seconds inside Arabic text
-    $("timer").textContent = `${t("listening")} \u2066${fmt.format(Math.floor(s / 60))}:${fmt.format(s % 60).padStart(2, fmt.format(0))}\u2069`;
+    // ⁦...⁩ keeps minutes before seconds inside Arabic text
+    $("timer").textContent = `${t("listening")} ⁦${fmt.format(Math.floor(s / 60))}:${fmt.format(s % 60).padStart(2, fmt.format(0))}⁩`;
     if (s >= 90) recorder.stop();
   }, 250);
 };
 
-// Phones take 4000px photos; 1280px is plenty to see a pothole and uploads in a second
+// ---- photo
+
 async function shrink(file) {
   const img = new Image();
   img.src = URL.createObjectURL(file);
@@ -642,24 +816,20 @@ function setPhoto(blob) {
   if (blob) { $("photo-chip-img").src = photoUrl; $("photo-preview").src = photoUrl; }
 }
 
-// In-app camera on every device; picking a saved photo stays as the fallback
 let camStream = null;
-
 function stopCamera() {
   if (camStream) camStream.getTracks().forEach(tr => tr.stop());
   camStream = null;
 }
-
 async function openCamera() {
   try {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } }, audio: false });
   } catch {
-    return $("photo-input").click();   // no camera or no permission: pick a photo instead
+    return $("photo-input").click();
   }
   $("video").srcObject = camStream;
   show("s-camera");
 }
-
 $("shutter").onclick = () => {
   const v = $("video");
   if (!v.videoWidth) return;
@@ -673,7 +843,6 @@ $("shutter").onclick = () => {
 };
 $("from-gallery").onclick = () => { stopCamera(); $("photo-input").click(); };
 $("camera-back").onclick = () => { stopCamera(); show("s-start"); };
-
 $("camera").onclick = openCamera;
 $("retake").onclick = openCamera;
 $("photo-input").onchange = async (e) => {
@@ -695,6 +864,8 @@ $("send-text").onclick = () => {
   const fd = new FormData(); fd.append("text", v); sendDraft(fd);
 };
 
+// ---- draft, review, confirm
+
 function serverMessage(body) {
   const d = body && body.detail;
   if (d && typeof d === "object") return d[lang] || d.ar;
@@ -710,38 +881,40 @@ async function sendDraft(fd) {
     const res = await fetch("/api/reports/draft", { method: "POST", body: fd });
     const body = await res.json().catch(() => null);
     if (!res.ok) throw new Error(serverMessage(body));
-    draft = body; renderReview();
+    draft = body; moved = null; renderReview();
   } catch (e) { fail(e.message || t("serverDown")); }
 }
 
 const UNSURE = 0.5;
 
-// What the citizen sees is the model's clean sentence, not the raw transcript.
+// The citizen sees the model's clean sentence, never the raw transcript, which is often wrong
 function summaryFor(d) {
-  // The keyword baseline copies the transcript into the summary, so there is no clean sentence to show
   if (d.input_type === "voice" && (d.method || "").startsWith("keywords")) return "";
   if (lang === "en") return d.summary_en || (d.input_type === "text" ? d.transcript : "");
   return d.summary || "";
 }
 
+function destination() {
+  if (moved && municipalities) return nearest(moved.lat, moved.lng) || amana();
+  return draft.municipality;
+}
+
 function renderReview() {
   const c = draft.category;
-  // Not sure, or nothing matched: ask instead of showing a wrong guess
   if (draft.confidence < UNSURE || c.id === "other") return openPick(true);
   $("r-kind").textContent = nameOf(c);
+  $("r-ico").innerHTML = icon(c.id);
   $("r-summary").textContent = summaryFor(draft);
   $("r-summary").hidden = !$("r-summary").textContent;
-  $("r-to").textContent = t("goesTo") + nameOf(draft.municipality);
+  $("r-to").textContent = nameOf(destination());
   $("r-external").hidden = c.owner !== "external";
   if (c.owner === "external") $("r-external").textContent = T[lang].external(lang === "en" ? c.external_owner_en : c.external_owner);
   $("r-photo").hidden = !draft.has_photo;
   if (draft.has_photo) $("r-photo").src = `/api/reports/${draft.id}/photo`;
-  $("r-heard").hidden = draft.input_type !== "voice";
-  $("r-heard").open = false;
-  $("r-said").textContent = T[lang].heard(draft.transcript);
-  const sheet = document.querySelector("#s-review .sheet");
-  if ($("s-review").hidden) { sheet.classList.remove("arrive"); void sheet.offsetWidth; sheet.classList.add("arrive"); }
+  const wasHidden = $("s-review").hidden;
   show("s-review");
+  showMini(moved || draftCoords());
+  if (wasHidden) { const s = $("sign"); s.classList.remove("arrive"); void s.offsetWidth; s.classList.add("arrive"); }
 }
 
 $("confirm").onclick = () => submit(draft.category.id);
@@ -752,10 +925,9 @@ async function openPick(unsure) {
   picked = null; $("confirm-pick").disabled = true;
   const sum = summaryFor(draft);
   $("pick-lead").hidden = !unsure;
-  $("pick-lead").textContent = sum ? T[lang].unsureLead(sum) : t("unsureLeadNoSummary");
-  // When unsure, "other" is still offered but last; the back button goes to the start instead of a guess
+  $("pick-lead").textContent = sum ? T[lang].unsureLead(sum, g()) : t("unsureLeadNoSummary");
   $("back-review").textContent = unsure ? t("toVoice") : t("back");
-  $("choices").innerHTML = cats.map(c => `<li><button aria-pressed="false" data-id="${c.id}">${nameOf(c)}</button></li>`).join("");
+  $("choices").innerHTML = cats.map(c => `<li><button aria-pressed="false" data-id="${c.id}">${icon(c.id)}<span>${nameOf(c)}</span></button></li>`).join("");
   $("choices").querySelectorAll("button").forEach(b => b.onclick = () => {
     $("choices").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
     b.setAttribute("aria-pressed", "true"); picked = b.dataset.id; $("confirm-pick").disabled = false;
@@ -763,10 +935,10 @@ async function openPick(unsure) {
   show("s-pick");
 }
 $("change").onclick = () => openPick(false);
-$("back-review").onclick = () => pickUnsure ? show("s-start") : show("s-review");
+$("back-review").onclick = () => pickUnsure ? show("s-start") : renderReview();
 $("confirm-pick").onclick = () => picked && submit(picked);
 
-// Digits in two groups of three so the number is easy to read out over the phone
+// Two groups of three digits, easy to read out over the phone
 function trackingText(no) {
   const d = new Intl.NumberFormat(t("digits"), { useGrouping: false }).format(Number(no));
   return d.slice(0, 3) + " " + d.slice(3);
@@ -779,22 +951,40 @@ function renderDone(body) {
 
 async function submit(categoryId) {
   show("s-wait");
+  const payload = { category_id: categoryId };
+  if (moved) { payload.lat = moved.lat; payload.lng = moved.lng; }
   try {
     const res = await fetch(`/api/reports/${draft.id}/confirm`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ category_id: categoryId })
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
     });
     const body = await res.json().catch(() => null);
     if (!res.ok) throw new Error(serverMessage(body));
-    lastTracking = body; renderDone(body); show("s-done");
+    lastTracking = body; saveReport(body); drawPins(); renderDone(body); show("s-done");
   } catch (e) { fail(e.message || t("serverDown")); }
 }
 
 function fail(msg) { $("e-msg").textContent = msg; show("s-error"); }
 $("retry").onclick = () => show("s-start");
-$("again").onclick = () => { draft = null; lastTracking = null; $("text").value = ""; setPhoto(null); show("s-start"); };
+$("again").onclick = () => { draft = null; lastTracking = null; moved = null; $("text").value = ""; setPhoto(null); show("s-start"); };
 
+// Installing: phones that support it offer a button; the service worker is what makes it installable
+let installEvent = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; $("install").hidden = false; });
+$("install").onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent = null; $("install").hidden = true;
+};
+window.addEventListener("appinstalled", () => { $("install").hidden = true; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+
+initMap();
 applyLang();
+show("s-start");
 initPlace();
+drawPins();
+refreshStages();
 </script>
 </body>
 </html>

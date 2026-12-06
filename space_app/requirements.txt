@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+python-multipart
+httpx
+faster-whisper>=1.0
+av<19
+huggingface_hub

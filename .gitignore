@@ -1,6 +1,9 @@
-.venv/
-var/
 __pycache__/
 .pytest_cache/
-*.pyc
+var/
+*.db
+*.wav
+*.webm
 .env
+.venv/
+photos/

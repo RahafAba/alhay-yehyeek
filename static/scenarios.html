@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحي يحييك | المواقف</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
+<style>
+  html { font-size: 15px; }
+  .head { background: var(--sign-white); border-bottom: 2px solid var(--concrete-deep); padding: 1rem 2rem; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; max-width: 70rem; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 1rem; }
+  .wordmark { display: inline-block; padding: 0.25rem 0.9rem 0.35rem; font-weight: 700; white-space: nowrap; }
+  .head h1 { font-size: var(--step-1); }
+  .head a { font-family: var(--sign); font-size: var(--step--1); color: var(--ink); }
+  main { max-width: 70rem; margin: 1.4rem auto 3rem; padding: 0 2rem; }
+  .note { font-size: var(--step--1); color: var(--muted); max-width: 52rem; margin: 0 0 1.2rem; }
+  h2 { font-size: var(--step-0); margin: 1.6rem 0 0.6rem; }
+  .card { background: var(--sign-white); border: 1px solid #9aa0a3; padding: 0.9rem 1rem; margin-bottom: 0.7rem; display: grid; grid-template-columns: 3rem 1fr 1fr 12rem; gap: 0.8rem; align-items: start; }
+  .card.off { opacity: 0.6; }
+  .card .id { font-family: var(--sign); font-weight: 700; font-size: var(--step-1); }
+  textarea { width: 100%; min-height: 3.6rem; padding: 0.4rem 0.6rem; border: 1px solid var(--asphalt); border-radius: 6px; font: inherit; resize: vertical; }
+  textarea[lang=en] { direction: ltr; }
+  .side { display: flex; flex-direction: column; gap: 0.45rem; font-size: var(--step--1); }
+  select { padding: 0.3rem 0.4rem; border: 1px solid var(--asphalt); border-radius: 6px; font: inherit; }
+  .lbl { font-family: var(--sign); font-size: var(--step--1); margin-bottom: 0.2rem; display: block; }
+  button.small { font-family: var(--sign); font-size: var(--step--1); padding: 0.25rem 0.8rem; border: 1px solid var(--asphalt); border-radius: 6px; background: var(--sign-white); cursor: pointer; }
+  button.small.primary { background: var(--green); border-color: var(--green); color: var(--sign-white); }
+  button.small.danger { border-color: #B3261E; color: #B3261E; }
+  .muted { color: var(--muted); }
+  .msg { min-height: 1.3em; font-size: var(--step--1); }
+  .msg.ok { color: var(--green); }
+  .msg.err { color: #B3261E; }
+  .warn { color: #8a5a00; }
+  .denied { font-family: var(--sign); padding: 3rem 0; }
+  @media (max-width: 52rem) { .card { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="head-row">
+    <div class="brand"><span class="wordmark plate">الحي يحييك</span><h1>المواقف</h1></div>
+    <a href="results.html">النتائج</a>
+  </div>
+</header>
+<main id="main">
+  <p class="note">هذي المواقف اللي تطلع للناس في صفحة الاختبار. التعديل ينحفظ في data\scenarios.json على طول، وتقدرين ترفعينه على GitHub مع الكود. كل تسجيل قديم يبقى على النوع والجملة اللي انسجّل عليها، فتغيير الموقف ما يخرب النتائج السابقة. الموقف اللي عليه تسجيلات تقدرين تخفينه بس، ما ينحذف.</p>
+
+  <h2>موقف جديد</h2>
+  <div class="card" id="new"></div>
+
+  <h2 id="list-title"></h2>
+  <div id="list"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const ar = new Intl.NumberFormat("ar-SA");
+const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let categories = [];
+
+function catSelect(value) {
+  return `<select data-f="category_id">${categories.map(c => `<option value="${c.id}" ${c.id === value ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
+}
+
+function card(s) {
+  const isNew = !s.id;
+  return `
+    <div class="id">${isNew ? "+" : ar.format(s.id)}</div>
+    <div><span class="lbl">بالعربي</span><textarea data-f="ar" lang="ar">${esc(s.ar)}</textarea></div>
+    <div><span class="lbl">بالإنجليزي</span><textarea data-f="en" lang="en">${esc(s.en)}</textarea></div>
+    <div class="side">
+      <span class="lbl">النوع الصحيح</span>
+      ${catSelect(s.category_id)}
+      ${isNew ? "" : `<label><input type="checkbox" data-f="active" ${s.active ? "checked" : ""}> يطلع للناس</label>
+      <span class="muted">${s.recordings ? `عليه ${ar.format(s.recordings)} تسجيل` : "ما عليه تسجيلات"}</span>`}
+      <div>
+        <button class="small primary" data-save>${isNew ? "أضف" : "احفظ"}</button>
+        ${!isNew && !s.recordings ? `<button class="small danger" data-del>احذف</button>` : ""}
+      </div>
+      <span class="msg"></span>
+    </div>`;
+}
+
+function read(el) {
+  const v = (f) => el.querySelector(`[data-f="${f}"]`);
+  return {
+    category_id: v("category_id").value,
+    ar: v("ar").value,
+    en: v("en").value,
+    active: v("active") ? v("active").checked : true,
+  };
+}
+
+async function load() {
+  const res = await fetch("/api/test/admin/scenarios");
+  if (!res.ok) { $("main").innerHTML = `<p class="denied">هذي الصفحة تفتح من اللابتوب اللي عليه السيرفر بس.</p>`; return; }
+  const d = await res.json();
+  categories = d.categories;
+  $("new").innerHTML = card({ ar: "", en: "", category_id: categories[0].id });
+  const active = d.scenarios.filter(s => s.active).length;
+  $("list-title").textContent = `المواقف (${ar.format(active)} تطلع للناس من ${ar.format(d.scenarios.length)})`;
+  $("list").innerHTML = d.scenarios.map(s =>
+    `<div class="card ${s.active ? "" : "off"}" data-id="${s.id}" data-cat="${s.category_id}" data-recs="${s.recordings}">${card(s)}</div>`).join("");
+}
+
+document.addEventListener("change", (e) => {
+  const el = e.target.closest(".card[data-id]");
+  if (!el || e.target.dataset.f !== "category_id") return;
+  const msg = el.querySelector(".msg");
+  if (+el.dataset.recs && e.target.value !== el.dataset.cat) {
+    msg.className = "msg warn";
+    msg.textContent = "التسجيلات القديمة تبقى على النوع القديم. لو الموقف صار يعني شي ثاني، الأفضل تخفينه وتضيفين موقف جديد.";
+  }
+});
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const el = b.closest(".card");
+  const msg = el.querySelector(".msg");
+  const id = el.dataset.id;
+  let res;
+  if (b.hasAttribute("data-save")) {
+    res = await fetch(id ? `/api/test/admin/scenarios/${id}` : "/api/test/admin/scenarios", {
+      method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(read(el)),
+    });
+  } else if (b.hasAttribute("data-del")) {
+    if (!confirm(`تحذفين الموقف ${ar.format(id)}؟`)) return;
+    res = await fetch(`/api/test/admin/scenarios/${id}`, { method: "DELETE" });
+  } else return;
+  if (!res.ok) {
+    msg.className = "msg err";
+    msg.textContent = res.status === 422 ? "اكتبي الجملة بالعربي على الأقل." : "ما انحفظ. جربي مرة ثانية.";
+    return;
+  }
+  await load();
+  const target = id ? document.querySelector(`.card[data-id="${id}"] .msg`) : $("new").querySelector(".msg");
+  if (target) { target.className = "msg ok"; target.textContent = id ? "انحفظ" : "انضاف تحت"; }
+});
+
+load();
+</script>
+</body>
+</html>

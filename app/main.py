@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import uuid
 from pathlib import Path
@@ -9,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import geo, testing
+from .cloud import remote_from_env
 from .classify import get_classifier
-from .db import DB
+from .db import DB, now
 from .taxonomy import BY_ID, CATEGORIES
 from .transcribe import FixedTranscriber, WhisperTranscriber
 
@@ -37,6 +39,7 @@ ERRORS = {
     ),
     "no_photo": ("ما فيه صورة لهذا البلاغ", "This report has no photo"),
     "bad_photo": ("الملف هذا مو صورة", "This file is not a photo"),
+    "bad_stage": ("المرحلة هذي مو موجودة", "Unknown stage"),
 }
 
 
@@ -45,8 +48,14 @@ def error(status: int, code: str) -> HTTPException:
     return HTTPException(status, {"code": code, "ar": ar, "en": en})
 
 
+class StageBody(BaseModel):
+    stage: str
+
+
 class ConfirmBody(BaseModel):
     category_id: str
+    lat: float | None = None   # sent when the citizen moved the pin on the review screen
+    lng: float | None = None
 
 
 def _category_payload(cat_id: str) -> dict:
@@ -88,10 +97,15 @@ def _public(report: dict) -> dict:
         "lang": report["lang"],
         "created_at": report["created_at"],
         "submitted_at": report["submitted_at"],
+        "stage": report["stage"] or "received",
+        "stage_at": report["stage_at"],
     }
 
+STAGES = ("received", "field", "resolved")
 
-def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -> FastAPI:
+
+def create_app(db_path: Path | None = None, transcriber=None, classifier=None, scenarios_path: Path | None = None,
+               remote=None) -> FastAPI:
     app = FastAPI(title="Alhay Yehyeek")
     db = DB(db_path or ROOT / "var" / "alhay.db")
     audio_dir = (db_path.parent if db_path else ROOT / "var") / "audio"
@@ -106,7 +120,10 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
     speech = "none (text and photo only)" if os.getenv("NO_SPEECH_MODEL") else os.getenv("WHISPER_MODEL", "large-v3")
     print(f"Classifier: {classifier.name}{' (' + model + ')' if model else ''} | Whisper: {speech}", flush=True)
 
-    testing.register(app, db, transcriber, classifier, audio_dir)
+    remote = remote if remote is not None else (None if db_path else remote_from_env())
+    if remote:
+        print(f"Recordings from the always-on page: {remote.label} (checked every 5 minutes)", flush=True)
+    testing.register(app, db, transcriber, classifier, audio_dir, scenarios_path, remote)
 
     @app.get("/api/categories")
     def categories():
@@ -202,12 +219,42 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
             raise error(409, "already_sent")
         if body.category_id not in BY_ID:
             raise error(422, "bad_category")
+        if body.lat is not None and body.lng is not None and -90 <= body.lat <= 90 and -180 <= body.lng <= 180:
+            place = geo.route(body.lat, body.lng)
+            db.write(
+                "UPDATE reports SET lat=?, lng=?, municipality_id=?, municipality_name=?, municipality_name_en=? WHERE id=?",
+                (body.lat, body.lng, place.municipality_id, place.municipality_name, place.municipality_name_en, report_id),
+            )
         corrected = body.category_id != report["predicted_category"]
         return _public(db.submit(report_id, body.category_id, corrected))
 
     @app.get("/api/reports")
     def reports(municipality: str | None = None, category: str | None = None):
         return [_public(r) for r in db.list_submitted(municipality, category)]
+
+    @app.post("/api/reports/{report_id}/stage")
+    def set_stage(report_id: int, body: StageBody):
+        """The municipality moves a report along: with the field team, then resolved."""
+        report = db.get(report_id)
+        if not report or report["status"] != "submitted":
+            raise error(404, "not_found")
+        if body.stage not in STAGES:
+            raise error(422, "bad_stage")
+        db.write("UPDATE reports SET stage = ?, stage_at = ? WHERE id = ?", (body.stage, now(), report_id))
+        return _public(db.get(report_id))
+
+    @app.get("/api/reports/stages")
+    def stages(refs: str = ""):
+        """Where the citizen's own reports are. Each ref is id:tracking_no, so nobody can look up reports by id alone."""
+        out = {}
+        for ref in refs.split(",")[:50]:
+            rid, _, no = ref.partition(":")
+            if not rid.isdigit():
+                continue
+            r = db.get(int(rid))
+            if r and r["status"] == "submitted" and r["tracking_no"] == no:
+                out[rid] = {"stage": r["stage"] or "received", "stage_at": r["stage_at"]}
+        return out
 
     @app.get("/api/reports/{report_id}/audio")
     def audio(report_id: int, request: Request):
@@ -230,6 +277,9 @@ def create_app(db_path: Path | None = None, transcriber=None, classifier=None) -
             raise error(404, "no_photo")
         return FileResponse(report["photo_path"])
 
+    # Windows can map .js to text/plain in its registry, which stops the service worker from loading
+    mimetypes.add_type("text/javascript", ".js")
+    mimetypes.add_type("application/manifest+json", ".webmanifest")
     app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="static")
     return app
 

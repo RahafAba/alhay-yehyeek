@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الحي يحييك | نتائج الاختبار</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="base.css">
 <style>
   html { font-size: 15px; }
@@ -12,12 +13,19 @@
   .brand { display: flex; align-items: center; gap: 1rem; }
   .wordmark { display: inline-block; padding: 0.25rem 0.9rem 0.35rem; font-weight: 700; white-space: nowrap; }
   .head h1 { font-size: var(--step-1); }
-  .head a { font-family: var(--sign); font-size: var(--step--1); color: var(--ink); }
+  .links { display: flex; gap: 1.2rem; flex-wrap: wrap; font-family: var(--sign); font-size: var(--step--1); }
+  .links a { color: var(--ink); }
   main { max-width: 80rem; margin: 1.4rem auto 3rem; padding: 0 2rem; }
-  .line { font-family: var(--sign); margin: 0 0 1.2rem; }
+  section { margin-bottom: 2.2rem; }
+  h2 { font-size: var(--step-0); margin: 0 0 0.6rem; }
+  .line { font-family: var(--sign); margin: 0 0 0.4rem; }
   .line strong { font-size: var(--step-1); }
-  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
-  h2 { font-size: var(--step-0); margin: 0 0 0.5rem; }
+  .sub { color: var(--muted); font-size: var(--step--1); margin: 0; }
+  .now { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.8rem; }
+  .now div { background: var(--sign-white); border: 1px solid #9aa0a3; padding: 0.7rem 0.9rem; }
+  .now b { display: block; font-family: var(--sign); font-size: var(--step-1); }
+  .now span { font-size: var(--step--1); color: var(--muted); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
   table { width: 100%; border-collapse: collapse; background: var(--sign-white); font-size: var(--step--1); }
   th, td { border: 1px solid #9aa0a3; padding: 0.4rem 0.55rem; text-align: start; vertical-align: top; }
   th { font-family: var(--sign); font-weight: 700; }
@@ -25,57 +33,166 @@
   .ok { color: var(--green); font-weight: 700; }
   .bad { color: #B3261E; font-weight: 700; }
   .muted { color: var(--muted); }
+  .meter { width: 7rem; height: 0.55rem; background: var(--concrete); border: 1px solid #9aa0a3; margin-top: 0.3rem; }
+  .meter span { display: block; height: 100%; background: var(--green); }
   audio { height: 2rem; width: 13rem; }
-  .empty { font-family: var(--sign); padding: 2rem 0; }
+  button.small { font-family: var(--sign); font-size: var(--step--1); padding: 0.2rem 0.7rem; border: 1px solid var(--asphalt); border-radius: 6px; background: var(--sign-white); cursor: pointer; }
+  button.small.danger { border-color: #B3261E; color: #B3261E; }
+  .form { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; margin: 0.8rem 0; font-size: var(--step--1); }
+  .form input[type=text] { padding: 0.35rem 0.6rem; border: 1px solid var(--asphalt); border-radius: 6px; min-width: 16rem; }
+  .form select { padding: 0.3rem 0.5rem; border: 1px solid var(--asphalt); border-radius: 6px; }
+  .note { font-size: var(--step--1); color: var(--muted); max-width: 60rem; }
+  .empty { font-family: var(--sign); padding: 1rem 0; }
   .denied { font-family: var(--sign); padding: 3rem 0; }
 </style>
 </head>
 <body>
-<div class="curb thin" role="presentation"></div>
 <header class="head">
   <div class="head-row">
     <div class="brand"><span class="wordmark plate">الحي يحييك</span><h1>نتائج الاختبار</h1></div>
-    <a href="/api/test/results.csv">تنزيل النتائج (CSV)</a>
+    <nav class="links">
+      <a href="scenarios.html">المواقف</a>
+      <a href="/api/test/results.csv">تنزيل النتائج (CSV)</a>
+      <a href="/api/test/admin/training.zip">تنزيل تسجيلات الموافقين على التدريب</a>
+    </nav>
   </div>
 </header>
 <main id="main">
-  <p class="line" id="line"></p>
-  <div class="groups" id="groups"></div>
-  <h2>كل التسجيلات</h2>
-  <div id="rows"></div>
+  <section>
+    <p class="line" id="line"></p>
+    <p class="sub" id="saved"></p>
+  </section>
+
+  <section>
+    <h2>الحين</h2>
+    <div class="now" id="now"></div>
+  </section>
+
+  <section>
+    <h2>الناس</h2>
+    <div id="testers"></div>
+  </section>
+
+  <section>
+    <h2>الجولات</h2>
+    <p class="note">الجولة تمرر كل التسجيلات على الكود الحالي مرة ثانية. سوّي جولة قبل أي تعديل على البرومبت أو الكلمات أو النموذج، وجولة بعده، وقارني. التسجيلات الجديدة من الناس دايم تنخدم قبل الجولة.</p>
+    <div class="form">
+      <input type="text" id="run-label" placeholder="اسم الجولة، مثلًا: قبل تعديل البرومبت">
+      <label><input type="checkbox" id="run-retranscribe"> يسمعها Whisper من جديد (أبطأ، لما تغيرين نموذج Whisper)</label>
+      <button class="small" id="run-start">ابدأ جولة</button>
+      <span class="muted" id="run-msg"></span>
+    </div>
+    <div id="runs"></div>
+    <div class="form">
+      قارني بين
+      <select id="cmp-a"></select> و <select id="cmp-b"></select>
+      <button class="small" id="cmp-go">قارن</button>
+    </div>
+    <div id="compare"></div>
+  </section>
+
+  <section>
+    <h2>وين يغلط</h2>
+    <div id="confusion"></div>
+  </section>
+
+  <section>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <section>
+    <h2>كل التسجيلات</h2>
+    <div id="rows"></div>
+  </section>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const ar = new Intl.NumberFormat("ar-SA");
-const pct = (x) => x === null ? "-" : ar.format(Math.round(x * 100)) + "٪";
+const n = (x) => ar.format(x);
+const pct = (x) => x === null || x === undefined ? "-" : n(Math.round(x * 100)) + "٪";
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const methodName = (m) => ({ "claude": "Claude", "llm": "LLM", "keywords": "كلمات مفتاحية", "keywords (LLM failed)": "كلمات مفتاحية (الـ LLM ما رد)" }[m] || m || "-");
+
+// Arabic counting: 1 دقيقة، 2 دقيقتين، 3 إلى 10 دقايق، 11 وفوق دقيقة
+function count(k, one, two, few, many) {
+  if (k === 1) return one;
+  if (k === 2) return two;
+  if (k <= 10) return `${n(k)} ${few}`;
+  return `${n(k)} ${many}`;
+}
+function span(sec) {
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return count(Math.max(1, sec), "ثانية", "ثانيتين", "ثواني", "ثانية");
+  const m = Math.round(sec / 60);
+  if (m < 60) return count(m, "دقيقة", "دقيقتين", "دقايق", "دقيقة");
+  const h = Math.round(m / 60);
+  if (h < 24) return count(h, "ساعة", "ساعتين", "ساعات", "ساعة");
+  return count(Math.round(h / 24), "يوم", "يومين", "أيام", "يوم");
+}
+const ago = (iso) => iso ? (Date.now() - new Date(iso).getTime() < 45000 ? "الحين" : `قبل ${span((Date.now() - new Date(iso).getTime()) / 1000)}`) : "-";
 
 function groupTable(title, items, label) {
   if (!items.length) return "";
   return `<div><h2>${title}</h2><table><tr><th>${label}</th><th>التسجيلات</th><th>صح</th><th>الدقة</th></tr>` +
-    items.map(g => `<tr><td>${esc(g.label ?? g.group)}</td><td class="num">${ar.format(g.count)}</td><td class="num">${ar.format(g.correct)}</td><td class="num">${pct(g.accuracy)}</td></tr>`).join("") +
+    items.map(g => `<tr><td>${esc(g.label ?? g.group)}</td><td class="num">${n(g.count)}</td><td class="num">${n(g.correct)}</td><td class="num">${pct(g.accuracy)}</td></tr>`).join("") +
     `</table></div>`;
 }
 
-async function load() {
-  // Don't rebuild the page while a recording is playing
-  if ([...document.querySelectorAll("audio")].some(a => !a.paused)) return;
-  const res = await fetch("/api/test/results");
-  if (!res.ok) {
-    $("main").innerHTML = `<p class="denied">هذي الصفحة تفتح من اللابتوب اللي عليه السيرفر بس.</p>`;
-    return;
-  }
+const busy = () => [...document.querySelectorAll("audio")].some(a => !a.paused);
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  if (res.status === 404 && url.startsWith("/api/test/results")) throw new Error("denied");
+  return res;
+}
+
+let runsCache = [];
+
+async function loadResults() {
+  if (busy()) return;
+  let res;
+  try { res = await api("/api/test/results"); }
+  catch { $("main").innerHTML = `<p class="denied">هذي الصفحة تفتح من اللابتوب اللي عليه السيرفر بس.</p>`; return false; }
   const d = await res.json();
   const o = d.overall;
+
   $("line").innerHTML = o.count
-    ? `دقة التصنيف: <strong>${pct(o.accuracy)}</strong> (${ar.format(o.correct)} صح من ${ar.format(o.count)}). في الطابور: ${ar.format(d.queued)}. فشلت: ${ar.format(d.failed)}.`
-    : (d.queued ? `في الطابور: ${ar.format(d.queued)}. أول ما يخلص Whisper بتطلع النتائج.` : "");
+    ? `دقة التصنيف: <strong>${pct(o.accuracy)}</strong> (${n(o.correct)} صح من ${n(o.count)}). فشلت: ${n(d.failed)}.`
+    : "ما فيه نتائج للحين.";
+  $("saved").textContent = `كل تسجيل ينحفظ على اللابتوب أول ما يوصل، في var\\audio و var\\alhay.db. آخر نسخة احتياطية: ${ago(d.last_backup)}.`;
+
+  const q = d.queue;
+  const working = q.busy ? (q.busy.kind === "live" ? `يفرّغ تسجيل ${n(q.busy.id)}` : "يشتغل على جولة") : "فاضي";
+  $("now").innerHTML = `
+    <div><b>${n(q.live)}</b><span>تسجيلات جديدة تنتظر</span></div>
+    <div><b>${n(q.rounds)}</b><span>تسجيلات تنتظر في الجولات</span></div>
+    <div><b>${q.avg_seconds === null ? "-" : span(q.avg_seconds)}</b><span>متوسط التسجيل الواحد</span></div>
+    <div><b>${q.eta_seconds ? span(q.eta_seconds) : (q.live + q.rounds ? "-" : "خلص")}</b><span>الوقت المتبقي تقريبًا</span></div>
+    <div><b>${working}</b><span>${q.busy && q.busy.seconds !== null ? `من ${span(q.busy.seconds)}` : "السيرفر"}</span></div>` +
+    (d.sync ? `<div><b>${d.sync.running ? "يسحب…" : ago(d.sync.last)}</b><span>آخر سحب من الصفحة الدائمة${d.sync.error ? `<br><span class="bad">ما ضبط: ${esc(d.sync.error)}</span>` : ""}</span>
+      <br><button class="small" data-sync="1">اسحب الحين</button></div>` : "");
+
+  $("testers").innerHTML = d.testers.length ? `<table><tr><th>الاسم</th><th>اللهجة والعمر</th><th>وين وصل</th><th>الدقة</th><th>آخر تسجيل</th><th>التدريب</th><th></th></tr>` +
+    d.testers.map(t => `<tr>
+      <td>${esc(t.name)}${t.lang === "en" ? `<br><span class="muted">إنجليزي</span>` : ""}</td>
+      <td>${esc(t.dialect)}، ${esc(t.age_range)}</td>
+      <td class="num">${n(t.recorded)} من ${n(t.of)}${t.queued ? `، ${n(t.queued)} بالطابور` : ""}${t.failed ? `، <span class="bad">${n(t.failed)} فشل</span>` : ""}
+        <div class="meter"><span style="width:${Math.min(100, Math.round(100 * t.recorded / Math.max(1, t.of)))}%"></span></div></td>
+      <td class="num">${pct(t.accuracy)}</td>
+      <td class="num">${ago(t.last || t.joined)}</td>
+      <td>${t.consent_training ? "موافق" : "<span class=\"muted\">لا</span>"}
+        <br><button class="small" data-consent="${t.id}" data-v="${t.consent_training ? 0 : 1}">${t.consent_training ? "اسحب الموافقة" : "سجّل موافقته"}</button></td>
+      <td><button class="small danger" data-delete="${t.id}" data-name="${esc(t.name)}">احذف تسجيلاته</button></td>
+    </tr>`).join("") + `</table>` : `<p class="empty">ما أحد بدأ للحين.</p>`;
+
+  $("confusion").innerHTML = d.confusion.length ? `<table><tr><th>الصحيح</th><th>اللي طلع بداله</th><th>كم مرة</th></tr>` +
+    d.confusion.map(c => `<tr><td>${esc(c.expected_name)}</td><td>${esc(c.predicted_name)}</td><td class="num">${n(c.count)}</td></tr>`).join("") +
+    `</table>` : `<p class="empty">ما فيه أخطاء للحين.</p>`;
 
   const scen = d.by_scenario.map(g => {
     const row = d.rows.find(r => r.scenario_id === g.group);
-    return { ...g, label: `${ar.format(g.group)}. ${row ? row.expected_name : ""}` };
+    return { ...g, label: `${n(g.group)}. ${row ? row.expected_name : ""}` };
   });
   $("groups").innerHTML =
     groupTable("حسب اللهجة", d.by_dialect, "اللهجة") +
@@ -83,32 +200,136 @@ async function load() {
     groupTable("حسب المصنف", d.by_method.map(g => ({ ...g, label: methodName(g.group) })), "المصنف") +
     groupTable("حسب الموقف", scen, "الموقف");
 
-  if (!d.rows.length) {
-    $("rows").innerHTML = `<p class="empty">ما فيه تسجيلات للحين. أرسلي رابط صفحة الاختبار للناس، وأول ما يسجلون بتطلع هنا.</p>`;
-    return;
-  }
-  $("rows").innerHTML = `<table><tr><th>#</th><th>مين</th><th>الموقف</th><th>الصحيح</th><th>اللي طلع</th><th>التفريغ</th><th>الجملة النظيفة</th><th>المصنف</th><th>التسجيل</th></tr>` +
-    d.rows.map(r => {
-      let result;
-      if (r.status === "queued") result = `<span class="muted">في الطابور</span>`;
-      else if (r.status === "failed") result = `<span class="bad">فشل</span><br><span class="muted">${esc(r.error)}</span>`;
-      else result = `<span class="${r.correct ? "ok" : "bad"}">${r.correct ? "صح" : "غلط"}</span>: ${esc(r.predicted_name)}<br><span class="muted">${pct(r.confidence)}</span>`;
+  $("rows").innerHTML = !d.rows.length
+    ? `<p class="empty">ما فيه تسجيلات للحين. أرسلي رابط صفحة الاختبار للناس، وأول ما يسجلون بتطلع هنا.</p>`
+    : `<table><tr><th>#</th><th>مين</th><th>الموقف</th><th>الصحيح</th><th>اللي طلع</th><th>التفريغ</th><th>الجملة النظيفة</th><th>المصنف</th><th>التسجيل</th></tr>` +
+      d.rows.map(r => {
+        let result;
+        if (r.status === "queued") result = `<span class="muted">في الطابور</span>`;
+        else if (r.status === "failed") result = `<span class="bad">فشل</span><br><span class="muted">${esc(r.error)}</span>`;
+        else result = `<span class="${r.correct ? "ok" : "bad"}">${r.correct ? "صح" : "غلط"}</span>: ${esc(r.predicted_name)}<br><span class="muted">${pct(r.confidence)}</span>`;
+        return `<tr>
+          <td class="num">${n(r.id)}</td>
+          <td>${esc(r.name)}<br><span class="muted">${esc(r.dialect)}، ${esc(r.age_range)}${r.lang === "en" ? "، إنجليزي" : ""}</span></td>
+          <td>${n(r.scenario_id)}. ${esc(r.scenario_text)}</td>
+          <td>${esc(r.expected_name)}</td>
+          <td>${result}</td>
+          <td>${esc(r.transcript)}</td>
+          <td>${esc(r.summary)}</td>
+          <td>${methodName(r.method && r.method.includes("failed") ? "keywords (LLM failed)" : (r.method || "").split(":")[0])}</td>
+          <td><audio controls preload="none" src="/api/test/recordings/${r.id}/audio"></audio></td>
+        </tr>`;
+      }).join("") + `</table>`;
+  return true;
+}
+
+async function loadRuns() {
+  const res = await fetch("/api/test/runs");
+  if (!res.ok) return;
+  const d = await res.json();
+  runsCache = d.runs;
+  const dialects = [...new Set(d.runs.flatMap(r => (r.by_dialect || []).map(g => g.group)))];
+  const rounds = d.runs.filter(r => r.id !== "live");
+  $("runs").innerHTML = !rounds.length
+    ? `<p class="empty">ما فيه جولات للحين. الصف الأول هو النتيجة من أول ما سجّلوا.</p>` + runTable(d.runs.slice(0, 1), [])
+    : runTable(d.runs, dialects) + `<p class="note">المصنف الحالي: ${esc(d.classifier)}. Whisper: ${esc(d.whisper)}.</p>`;
+
+  const opts = d.runs.map(r => `<option value="${r.id}">${esc(r.label)}</option>`).join("");
+  const a = $("cmp-a").value, b = $("cmp-b").value;
+  $("cmp-a").innerHTML = opts; $("cmp-b").innerHTML = opts;
+  $("cmp-a").value = a || (d.runs.length > 1 ? d.runs[d.runs.length - 2].id : "live");
+  $("cmp-b").value = b || d.runs[d.runs.length - 1].id;
+}
+
+function runTable(runs, dialects) {
+  return `<table><tr><th>الجولة</th><th>متى</th><th>كيف</th><th>الدقة</th>${dialects.map(x => `<th>${esc(x)}</th>`).join("")}<th>مقارنة باللي قبلها</th><th>الحالة</th></tr>` +
+    runs.map(r => {
+      const live = r.id === "live";
+      const dial = dialects.map(x => {
+        const g = (r.by_dialect || []).find(g => g.group === x);
+        return `<td class="num">${g ? pct(g.accuracy) : "-"}</td>`;
+      }).join("");
+      const vs = r.vs_previous;
+      const change = live ? "-" : `${vs.fixed ? `<span class="ok">انصلح ${n(vs.fixed)}</span>` : "ما انصلح شي"}${vs.broken ? `، <span class="bad">خرب ${n(vs.broken)}</span>` : ""}`;
+      let state = "-";
+      if (!live) {
+        if (r.cancelled) state = "وقفت";
+        else if (r.queued) state = `باقي ${n(r.queued)} من ${n(r.total)} <button class="small" data-stop="${r.id}">وقّف</button>`;
+        else state = r.failed ? `خلصت، ${n(r.failed)} فشل` : "خلصت";
+      }
       return `<tr>
-        <td class="num">${ar.format(r.id)}</td>
-        <td>${esc(r.name)}<br><span class="muted">${esc(r.dialect)}، ${esc(r.age_range)}${r.lang === "en" ? "، إنجليزي" : ""}</span></td>
-        <td>${ar.format(r.scenario_id)}. ${esc(r.scenario_text)}</td>
-        <td>${esc(r.expected_name)}</td>
-        <td>${result}</td>
-        <td>${esc(r.transcript)}</td>
-        <td>${esc(r.summary)}</td>
-        <td>${methodName(r.method && r.method.includes("failed") ? "keywords (LLM failed)" : (r.method || "").split(":")[0])}</td>
-        <td><audio controls preload="none" src="/api/test/recordings/${r.id}/audio"></audio></td>
+        <td>${esc(r.label)}</td>
+        <td class="num">${live ? "-" : ago(r.created_at)}</td>
+        <td>${live ? "-" : (r.retranscribe ? "Whisper من جديد" : "نفس التفريغ") + `<br><span class="muted">${esc(r.classifier)}</span>`}</td>
+        <td class="num"><b>${pct(r.accuracy)}</b> <span class="muted">(${n(r.correct)} من ${n(r.count)})</span></td>
+        ${dial}
+        <td>${change}</td>
+        <td>${state}</td>
       </tr>`;
     }).join("") + `</table>`;
 }
 
-load();
-setInterval(load, 10000);
+$("run-start").onclick = async () => {
+  $("run-msg").textContent = "";
+  const res = await fetch("/api/test/runs", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ label: $("run-label").value, retranscribe: $("run-retranscribe").checked }),
+  });
+  if (!res.ok) { $("run-msg").textContent = "ما فيه تسجيلات تنعاد للحين."; return; }
+  const r = await res.json();
+  $("run-label").value = "";
+  $("run-msg").textContent = `بدأت الجولة على ${n(r.total)} تسجيل.`;
+  $("cmp-b").value = "";
+  loadRuns(); loadResults();
+};
+
+$("cmp-go").onclick = async () => {
+  const a = $("cmp-a").value, b = $("cmp-b").value;
+  const d = await (await fetch(`/api/test/compare?a=${a}&b=${b}`)).json();
+  const name = (id) => esc((runsCache.find(r => String(r.id) === String(id)) || {}).label || id);
+  const s = d.summary;
+  $("compare").innerHTML = `<p class="line">من ${n(s.compared)} تسجيل: <span class="ok">انصلح ${n(s.fixed)}</span>، <span class="bad">خرب ${n(s.broken)}</span>.</p>` +
+    (d.rows.length ? `<table><tr><th>#</th><th>مين</th><th>الصحيح</th><th>${name(a)}</th><th>${name(b)}</th><th>التفريغ في ${name(a)}</th><th>التفريغ في ${name(b)}</th></tr>` +
+      d.rows.map(r => `<tr>
+        <td class="num">${n(r.id)}</td>
+        <td>${esc(r.name)}<br><span class="muted">${esc(r.dialect)}</span></td>
+        <td>${esc(r.expected_name)}</td>
+        <td class="${r.a_right ? "ok" : "bad"}">${esc(r.a_name)}</td>
+        <td class="${r.b_right ? "ok" : "bad"}">${esc(r.b_name)}</td>
+        <td>${esc(r.a_transcript)}</td>
+        <td>${r.a_transcript === r.b_transcript ? `<span class="muted">نفسه</span>` : esc(r.b_transcript)}</td>
+      </tr>`).join("") + `</table>` : `<p class="empty">ما تغيّر شي بين الجولتين.</p>`);
+};
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.sync) {
+    b.disabled = true; b.textContent = "يسحب…";
+    await fetch("/api/test/admin/sync", { method: "POST" });
+    loadResults();
+  } else if (b.dataset.stop) {
+    await fetch(`/api/test/runs/${b.dataset.stop}/stop`, { method: "POST" });
+    loadRuns(); loadResults();
+  } else if (b.dataset.consent) {
+    await fetch(`/api/test/admin/testers/${b.dataset.consent}/consent`, {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ consent_training: b.dataset.v === "1" }),
+    });
+    loadResults();
+  } else if (b.dataset.delete) {
+    if (!confirm(`تحذفين كل تسجيلات ${b.dataset.name} ونتايجها؟ ما ترجع.`)) return;
+    await fetch(`/api/test/admin/testers/${b.dataset.delete}`, { method: "DELETE" });
+    loadResults(); loadRuns();
+  }
+});
+
+async function tick() {
+  if (busy() || document.activeElement === $("run-label")) return;
+  if (await loadResults()) loadRuns();
+}
+tick();
+setInterval(tick, 10000);
 </script>
 </body>
 </html>
