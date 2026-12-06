@@ -79,16 +79,33 @@ Without an LLM configured, classification uses the keyword baseline. If the LLM 
 
 ```
 app/
-  main.py        API and static file serving
-  transcribe.py  faster-whisper wrapper
-  classify.py    keyword baseline and LLM classifier, same interface
-  geo.py         nearest sub-municipality from GPS
-  db.py          SQLite storage
-  taxonomy.py    categories and Arabic normalisation
+  main.py          API and static file serving
+  transcribe.py    faster-whisper wrapper
+  classify.py      keyword baseline and LLM classifier, same interface
+  geo.py           nearest sub-municipality from GPS
+  db.py            SQLite storage
+  taxonomy.py      categories and Arabic normalisation
+  testing.py       testing mode: tester queue, scoring and evaluation rounds
+  collect.py       always-on tester page that saves recordings to a private dataset
+  cloud.py         reads and writes that dataset on Hugging Face
+  sync.py          pulls recordings from the dataset into the local database
 data/
   categories.json      14 categories, each owned by the municipality or an external body
   municipalities.json  Riyadh sub-municipality centre points (approximate)
-static/          citizen and municipality screens
+  scenarios.json       the 22 situations testers record
+static/
+  index.html       citizen screen
+  staff.html       municipality screen
+  test.html        tester page
+  results.html     test results and evaluation rounds
+  scenarios.html   situation editor
+  vendor/          MapLibre and the plugin that shapes Arabic street names
+space/             Docker Space for the tester page
+space_app/         Docker Space for the full app
+deploy_space.py    deploys the tester page
+deploy_app.py      deploys the full app
+eval_photos.py     scores photo-only reports
+clear_reports.py   deletes citizen reports, keeps test recordings
 tests/
 ```
 
